@@ -120,9 +120,9 @@ class DailyMessage {
                 child: Text('— ${m.author}', style: TextStyle(color: Fcp.muted, fontWeight: FontWeight.w500)),
               ),
             ],
-            if (m.source == 'ZenQuotes') ...[
+            if (m.source.isNotEmpty && m.source != 'Shree') ...[
               const SizedBox(height: 14),
-              Text('Quote from zenquotes.io', style: TextStyle(fontSize: 11, color: Fcp.faint)),
+              Text('Found today on ${m.source}', style: TextStyle(fontSize: 11, color: Fcp.faint)),
             ],
           ]),
         ),

@@ -7,7 +7,7 @@
  *   copyToSheet()      copies new and edited EC readings from Firebase into a Google Sheet, so
  *                      the data can still be opened as a sheet. startCopying() runs it every 10 min.
  *   dailyMessage()     fetches a new quote about work, quality and consistency from the internet
- *                      (zenquotes.io) for the app's morning message. startDaily() runs it every day.
+ *                      (DummyJSON quotes, Wikiquote) for the app's morning message. startDaily() runs it daily.
  *
  * Set-up (once, signed in as the Fibro Coir Google account that owns the Firebase project):
  *   1. script.new → name it "FCP Bridge" → paste this file as Code.gs.
@@ -220,16 +220,71 @@ function startCopying() {
 
 // ======================================================================== morning message
 
-var DAILY_TOPIC = /\b(work|working|job|quality|habit|habits|consisten\w*|effort|excellen\w*|enjoy\w*|fun|joy|craft|practice|discipline|persever\w*|persist\w*|detail|improv\w*|daily|every day|team|focus|patience|commit\w*|careful|done|doing|build|skill)\b/i;
+var DAILY_TOPIC = /\b(work|working|job|quality|habit|habits|consisten\w*|effort|excellen\w*|enjoy\w*|fun|joy|craft\w*|practice|discipline|persever\w*|persist\w*|detail|improv\w*|daily|every day|team\w*|focus|patience|commit\w*|careful|diligen\w*|skill\w*|labou?r)\b/i;
 
-function fetchQuotes_(url) {
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'FCP-Bridge' } });
-  if (r.getResponseCode() !== 200) return [];
+/** Fetches a URL; any failure (blocked site, no answer, bad data) gives null instead of an error. */
+function getJson_(url) {
   try {
-    return (JSON.parse(r.getContentText()) || []).filter(function (x) { return x && x.q && x.a; });
+    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'FCP-Bridge/1.0 (Fibro Coir Products app)' } });
+    if (r.getResponseCode() !== 200) return null;
+    return JSON.parse(r.getContentText());
   } catch (e) {
-    return [];
+    Logger.log('Could not reach ' + url.split('/')[2] + ': ' + e.message);
+    return null;
   }
+}
+
+/** Source 1: DummyJSON's quote list (about 1,400 real quotes), filtered to the topic. */
+function fromDummyJson_() {
+  var j = getJson_('https://dummyjson.com/quotes?limit=0');
+  return ((j && j.quotes) || []).map(function (x) { return { q: String(x.quote || ''), a: String(x.author || ''), src: 'DummyJSON quotes' }; });
+}
+
+/** Source 2: Wikiquote topic pages (Work, Quality, Habit ...), one page a day in turn. */
+var WIKI_PAGES = ['Work', 'Quality', 'Habit', 'Excellence', 'Perseverance', 'Diligence', 'Craftsmanship', 'Hard work', 'Teamwork', 'Effort', 'Practice', 'Patience'];
+
+function cleanWiki_(t) {
+  return String(t)
+    .replace(/<ref[^>]*\/>/g, '').replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, '')
+    .replace(/\{\{[^{}]*\}\}/g, '')
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+    .replace(/\[https?:[^\s\]]+\s*([^\]]*)\]/g, '$1')
+    .replace(/'{2,}/g, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function fromWikiquote_(page) {
+  var j = getJson_('https://en.wikiquote.org/w/api.php?action=parse&format=json&formatversion=2&prop=wikitext&redirects=1&page=' + encodeURIComponent(page));
+  var text = j && j.parse && j.parse.wikitext;
+  if (!text) return [];
+  var lines = text.split('\n'), out = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (!/^\*[^*:]/.test(lines[i])) continue;
+    var q = cleanWiki_(lines[i].slice(1));
+    var a = '';
+    if (i + 1 < lines.length && /^\*\*/.test(lines[i + 1])) {
+      a = cleanWiki_(lines[i + 1].replace(/^\*+/, '')).split(/[,(;]/)[0].trim();
+      if (a.length > 40) a = '';
+    }
+    out.push({ q: q, a: a, src: 'Wikiquote' });
+  }
+  return out;
+}
+
+/** Source 3: zenquotes.io (often blocks Google's servers, so last). */
+function fromZenQuotes_() {
+  var j = getJson_('https://zenquotes.io/api/quotes');
+  return (j || []).map(function (x) { return { q: String(x.q || ''), a: String(x.a || ''), src: 'ZenQuotes' }; });
+}
+
+function pickQuote_(list, used) {
+  var good = list.filter(function (x) {
+    var q = x.q.trim();
+    return q.length >= 25 && q.length <= 220 && used.indexOf(q) < 0 && DAILY_TOPIC.test(q) && !/zenquotes/i.test(x.a);
+  });
+  if (!good.length) return null;
+  var g = good[Math.floor(Math.random() * good.length)];
+  return { q: g.q.trim(), a: g.a.trim(), src: g.src };
 }
 
 function dailyMessage() {
@@ -243,28 +298,23 @@ function dailyMessage() {
 
   var props = PropertiesService.getScriptProperties();
   var used = JSON.parse(props.getProperty('daily_used') || '[]');
+  var dayNo = Math.floor(Date.now() / 86400000);
+  var tries = [
+    function () { return fromDummyJson_(); },
+    function () { return fromWikiquote_(WIKI_PAGES[dayNo % WIKI_PAGES.length]); },
+    function () { return fromWikiquote_(WIKI_PAGES[(dayNo + 5) % WIKI_PAGES.length]); },
+    function () { return fromZenQuotes_(); },
+  ];
   var pick = null;
-  for (var round = 0; round < 3 && !pick; round++) {
-    var list = fetchQuotes_('https://zenquotes.io/api/quotes');
-    for (var i = 0; i < list.length && !pick; i++) {
-      var q = String(list[i].q).trim(), a = String(list[i].a).trim();
-      if (q.length > 220 || a === 'zenquotes.io' || used.indexOf(q) >= 0) continue;
-      if (DAILY_TOPIC.test(q)) pick = { q: q, a: a };
-    }
-    if (!pick) Utilities.sleep(8000);   // the free service allows a few calls a minute
-  }
-  if (!pick) {
-    var t = fetchQuotes_('https://zenquotes.io/api/today');
-    if (t.length) pick = { q: String(t[0].q).trim(), a: String(t[0].a).trim() };
-  }
-  if (!pick) { Logger.log('No quote today; the app shows one from its own list.'); return; }
+  for (var t = 0; t < tries.length && !pick; t++) pick = pickQuote_(tries[t](), used);
+  if (!pick) { Logger.log('No quote found online today; the app shows one from its own list.'); return; }
 
   used.push(pick.q);
-  props.setProperty('daily_used', JSON.stringify(used.slice(-120)));
+  props.setProperty('daily_used', JSON.stringify(used.slice(-200)));
   fsWriteAll_([{ path: 'config/daily', data: {
-    date: today, text: pick.q, author: pick.a, source: 'ZenQuotes', custom: false, at: new Date(),
+    date: today, text: pick.q, author: pick.a, source: pick.src, custom: false, at: new Date(),
   } }]);
-  Logger.log('Today: "' + pick.q + '" — ' + pick.a);
+  Logger.log('Today (' + pick.src + '): "' + pick.q + '" — ' + (pick.a || 'unknown'));
 }
 
 function startDaily() {
