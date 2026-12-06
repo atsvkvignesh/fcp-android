@@ -83,11 +83,11 @@ class _AccountPageState extends State<AccountPage> {
     final password = Panel(
       title: 'Change password',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Field(label: 'Current password', child: TextField(controller: current, obscureText: true)),
+        LabeledField(label: 'Current password', child: TextField(controller: current, obscureText: true)),
         const SizedBox(height: 12),
-        Field(label: 'New password', child: TextField(controller: next, obscureText: true)),
+        LabeledField(label: 'New password', child: TextField(controller: next, obscureText: true)),
         const SizedBox(height: 12),
-        Field(label: 'New password again', child: TextField(controller: again, obscureText: true)),
+        LabeledField(label: 'New password again', child: TextField(controller: again, obscureText: true)),
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerRight,

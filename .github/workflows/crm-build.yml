@@ -93,3 +93,49 @@ jobs:
             Test build of the new Flutter + Firebase app (crm branch). Installs next to the live app.
             Built from ${{ github.sha }}.
           files: FCP-Test.apk
+
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Security rules tests
+        run: |
+          cd tools/rules-test && npm ci --no-audit --no-fund && cd ../..
+          npx --yes firebase-tools@15 emulators:exec --project demo-fcp --only firestore "node tools/rules-test/test.mjs"
+
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Web build against the test database
+        run: |
+          flutter create --org com.fibrocoir --project-name fcp_crm --platforms=web . > /dev/null
+          flutter pub get
+          flutter build web --release --dart-define=FCP_EMULATOR=true
+      - name: Screenshots
+        run: |
+          cd tools/screens && npm install --no-audit --no-fund && npx playwright install --with-deps chromium && cd ../..
+          npx --yes firebase-tools@15 emulators:exec --project demo-fcp --only auth,firestore "node tools/screens/run.mjs build/web tools/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: tools/shots

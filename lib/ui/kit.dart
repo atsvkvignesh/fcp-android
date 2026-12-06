@@ -354,8 +354,8 @@ class SimpleTable extends StatelessWidget {
 }
 
 /// Label above a field, as in most office software.
-class Field extends StatelessWidget {
-  const Field({super.key, required this.label, required this.child, this.help});
+class LabeledField extends StatelessWidget {
+  const LabeledField({super.key, required this.label, required this.child, this.help});
   final String label;
   final Widget child;
   final String? help;

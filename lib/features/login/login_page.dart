@@ -118,7 +118,7 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 6),
         const Text('Use the user name and password the admin gave you.', style: TextStyle(color: Fcp.muted)),
         const SizedBox(height: 24),
-        Field(
+        LabeledField(
           label: 'User name',
           child: TextField(
             controller: user,
@@ -131,7 +131,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         const SizedBox(height: 16),
-        Field(
+        LabeledField(
           label: 'Password',
           child: TextField(
             controller: pass,

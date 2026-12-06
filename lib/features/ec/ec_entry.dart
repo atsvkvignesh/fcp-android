@@ -143,7 +143,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
           ? 'Saved under your name, with today\'s date and time'
           : 'Sample ${_editing!.sampleNo}, taken at ${_editing!.time}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Field(
+        LabeledField(
           label: 'Point',
           child: SegmentedButton<String>(
             segments: const [
@@ -158,7 +158,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
         ),
         if (_point == 'Yard') ...[
           const SizedBox(height: 14),
-          Field(
+          LabeledField(
             label: 'Yard',
             child: DropdownButtonFormField<String>(
               key: ValueKey('yard-${_editing?.id}-$_yard'),
@@ -170,7 +170,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
             ),
           ),
           const SizedBox(height: 14),
-          Field(
+          LabeledField(
             label: 'Material condition',
             child: DropdownButtonFormField<String>(
               key: ValueKey('cond-${_editing?.id}-$_condition'),
@@ -185,7 +185,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
-            child: Field(
+            child: LabeledField(
               label: 'Sample no.',
               child: TextField(
                 controller: _sample,
@@ -198,7 +198,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Field(
+            child: LabeledField(
               label: 'EC (mS/cm)',
               child: TextField(
                 controller: _value,

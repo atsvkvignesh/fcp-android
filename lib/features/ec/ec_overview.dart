@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db.dart';
+import '../../core/firebase_config.dart';
 import '../../core/session.dart';
 import '../../ui/chart.dart';
 import '../../ui/kit.dart';
@@ -20,7 +21,7 @@ class EcOverview extends StatefulWidget {
 }
 
 class _EcOverviewState extends State<EcOverview> {
-  String area = 'hall'; // hall or yards
+  String area = FcpFirebase.demoParam('area') ?? 'hall'; // hall or yards
   String? yard; // narrows the Yards view to one yard
 
   @override

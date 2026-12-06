@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/access.dart';
+import '../../core/firebase_config.dart';
 import '../../core/db.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
@@ -70,6 +71,13 @@ class _EcModulePageState extends State<EcModulePage> {
   final range = EcRange();
 
   @override
+  void initState() {
+    super.initState();
+    final r = FcpFirebase.demoParam('range');
+    if (r != null) range.set(r);
+  }
+
+  @override
   void dispose() {
     range.dispose();
     super.dispose();
@@ -86,7 +94,9 @@ class _EcModulePageState extends State<EcModulePage> {
       if (lvl.atLeast(Level.manage)) ('Settings', (c) => EcSettingsPage(config: c)),
     ];
     // people who only enter readings start on the entry form
-    final start = lvl == Level.enter ? 1 : 0;
+    final names = [for (final t in tabs) t.$1];
+    final asked = {'overview': 'Overview', 'entry': 'New reading', 'readings': 'Readings', 'settings': 'Settings'}[FcpFirebase.demoParam('tab')];
+    final start = asked != null && names.contains(asked) ? names.indexOf(asked) : (lvl == Level.enter ? 1 : 0);
     return StreamBuilder<EcConfig>(
       stream: EcRepo.config(),
       builder: (context, snap) {

@@ -13,7 +13,10 @@ class FcpFirebase {
   /// Test builds that talk to the Firebase emulators instead of the real project.
   static const useEmulator = bool.fromEnvironment('FCP_EMULATOR');
 
-  static String get emulatorHost => kIsWeb ? 'localhost' : '10.0.2.2';
+  /// Screenshot builds only: a value from the page address, e.g. ?page=ec&tab=readings.
+  static String? demoParam(String name) => useEmulator ? Uri.base.queryParameters[name] : null;
+
+  static String get emulatorHost => kIsWeb ? '127.0.0.1' : '10.0.2.2';
 
   static String get _appId => kIsWeb ? webAppId : androidAppId;
 

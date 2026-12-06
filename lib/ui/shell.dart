@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/access.dart';
+import '../core/firebase_config.dart';
 import '../core/session.dart';
 import '../features/account/account_page.dart';
 import '../features/admin/users_page.dart';
@@ -19,7 +20,7 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  String current = 'home';
+  String current = FcpFirebase.demoParam('page') ?? 'home';
 
   void go(String key) => setState(() => current = key);
 

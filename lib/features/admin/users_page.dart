@@ -169,10 +169,10 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Field(label: 'Full name', child: TextField(controller: name))),
+                Expanded(child: LabeledField(label: 'Full name', child: TextField(controller: name))),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Field(
+                  child: LabeledField(
                     label: 'User name',
                     child: TextField(
                       controller: username,
@@ -185,14 +185,14 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
               ]),
               if (existing == null) ...[
                 const SizedBox(height: 12),
-                Field(
+                LabeledField(
                   label: 'Password',
                   help: 'At least 6 characters. Tell the person; they can change it under My account.',
                   child: TextField(controller: password),
                 ),
               ],
               const SizedBox(height: 16),
-              Field(
+              LabeledField(
                 label: 'Role',
                 child: SegmentedButton<String>(
                   segments: const [

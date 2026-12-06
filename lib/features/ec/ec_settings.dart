@@ -147,7 +147,7 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
         for (final p in EcConfig.points)
           SizedBox(
             width: 160,
-            child: Field(
+            child: LabeledField(
               label: p,
               child: TextField(
                 controller: limits[p],
