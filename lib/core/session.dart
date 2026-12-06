@@ -155,6 +155,11 @@ class Auth {
           return 'No internet connection.';
         case 'requires-recent-login':
           return 'Sign in again, then try once more.';
+        case 'operation-not-allowed':
+          return 'Sign-in is not switched on in Firebase yet (Authentication → Email/Password).';
+      }
+      if ('${e.message}'.contains('CONFIGURATION_NOT_FOUND')) {
+        return 'Sign-in is not switched on in Firebase yet (Authentication → Email/Password).';
       }
       return e.message ?? e.code;
     }
