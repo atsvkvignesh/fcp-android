@@ -27,8 +27,8 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = Scope.me(context);
     final today = Ist.today();
-    final canSeeEc = me.can(Module.ec, Level.view);
-    final canEnterEc = me.can(Module.ec, Level.enter);
+    final canSeeEc = me.canView(Module.ec);
+    final canEnterEc = me.canEnter(Module.ec);
     return PageBody(children: [
       PageHeader(
         title: _hello(me.name),
@@ -88,7 +88,7 @@ class DashboardPage extends StatelessWidget {
         subtitle: 'Built one at a time: EC first, then husk purchase, fuel and stock',
         child: AutoGrid(min: 240, children: [
           for (final m in Module.values)
-            if (me.isAdmin || me.level(m).atLeast(Level.view)) _ModuleCard(module: m, level: me.level(m), onOpen: () => onOpen(m.key)),
+            if (me.isAdmin || me.hasAny(m)) _ModuleCard(module: m, level: me.level(m), onOpen: () => onOpen(m.key)),
         ]),
       ),
     ]);

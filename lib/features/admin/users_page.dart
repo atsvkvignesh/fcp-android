@@ -210,7 +210,8 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
               Text(
                 admin
                     ? 'Admins can use every module and manage users.'
-                    : 'View: sees records. Enter: adds entries too. Manage: also edits, deletes and sets the module up.',
+                    : 'Enter only: adds entries, sees just their own. View only: sees all records and reports. '
+                        'Enter & view: both. Manage: also edits, deletes and sets the module up.',
                 style: const TextStyle(fontSize: 12, color: Fcp.muted),
               ),
               const SizedBox(height: 8),
@@ -231,7 +232,7 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
                           ),
                         ),
                         SizedBox(
-                          width: 150,
+                          width: 160,
                           child: DropdownButtonFormField<Level>(
                             key: ValueKey('${Module.values[i].key}-$admin'),
                             initialValue: admin ? Level.manage : perms[Module.values[i].key],

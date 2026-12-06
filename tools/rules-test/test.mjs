@@ -2,7 +2,7 @@
 // Run: firebase emulators:exec --only firestore "node tools/rules-test/test.mjs"
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, collection, query, where } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({
   projectId: 'demo-fcp',
@@ -43,10 +43,12 @@ await check('signed-out people read no users', assertFails(getDoc(doc(db(null), 
 const admin = db('boss');
 await check('admin adds an EC operator', assertSucceeds(setDoc(doc(admin, 'users/op'), user('Selvi', 'user', { ec: 'enter' }))));
 await check('admin adds a viewer', assertSucceeds(setDoc(doc(admin, 'users/viewer'), user('Appa', 'user', { ec: 'view', stock: 'view' }))));
+await check('admin adds an enter-and-view user', assertSucceeds(setDoc(doc(admin, 'users/sup'), user('Supervisor', 'user', { ec: 'both' }))));
 await check('admin adds an EC manager', assertSucceeds(setDoc(doc(admin, 'users/qc'), user('Head QC', 'user', { ec: 'manage' }, true, 'headqc'))));
 await check('admin adds someone with no EC', assertSucceeds(setDoc(doc(admin, 'users/driver'), user('Driver', 'user', { fuel: 'enter' }))));
 await check('admin adds a switched-off user', assertSucceeds(setDoc(doc(admin, 'users/gone'), user('Gone', 'user', { ec: 'manage' }, false))));
 await check('bad access level refused', assertFails(setDoc(doc(admin, 'users/bad'), user('Bad', 'user', { ec: 'owner' }))));
+await check('old numeric levels refused', assertFails(setDoc(doc(admin, 'users/bad3'), user('Bad', 'user', { ec: 3 }))));
 await check('unknown module refused', assertFails(setDoc(doc(admin, 'users/bad2'), user('Bad', 'user', { bank: 'view' }))));
 await check('user reads own profile', assertSucceeds(getDoc(doc(db('op'), 'users/op'))));
 await check('user cannot read others', assertFails(getDoc(doc(db('op'), 'users/viewer'))));
@@ -66,7 +68,9 @@ await check('EC value must be a number', assertFails(setDoc(doc(op, 'ec_readings
 await check('time must be the server time', assertFails(setDoc(doc(op, 'ec_readings/r6'), reading('op', 'Selvi', { at: Timestamp.fromMillis(0) }))));
 await check('operator fixes own reading', assertSucceeds(updateDoc(doc(op, 'ec_readings/r1'), { ec: 0.66 })));
 await check('operator cannot move it to another day', assertFails(updateDoc(doc(op, 'ec_readings/r1'), { date: '2026-12-01' })));
-await check('operator reads readings', assertSucceeds(getDoc(doc(op, 'ec_readings/r1'))));
+await check('operator reads own reading', assertSucceeds(getDoc(doc(op, 'ec_readings/r1'))));
+await check('enter-and-view user reads others\' readings', assertSucceeds(getDoc(doc(db('sup'), 'ec_readings/r1'))));
+await check('enter-and-view user saves a reading', assertSucceeds(setDoc(doc(db('sup'), 'ec_readings/s1'), reading('sup', 'Supervisor'))));
 await check('viewer reads readings', assertSucceeds(getDoc(doc(db('viewer'), 'ec_readings/r1'))));
 await check('viewer cannot add readings', assertFails(setDoc(doc(db('viewer'), 'ec_readings/v1'), reading('viewer', 'Appa'))));
 await check('no-EC user cannot read readings', assertFails(getDoc(doc(db('driver'), 'ec_readings/r1'))));
@@ -79,6 +83,10 @@ await env.withSecurityRulesDisabled(async (c) => {
 await check('operator cannot fix after 12 hours', assertFails(updateDoc(doc(op, 'ec_readings/old'), { ec: 0.5 })));
 await check('operator cannot delete after 12 hours', assertFails(deleteDoc(doc(op, 'ec_readings/old'))));
 await check('operator cannot fix someone else\'s', assertFails(updateDoc(doc(op, 'ec_readings/qcs'), { ec: 0.5 })));
+await check('enter-only operator cannot see others\' readings', assertFails(getDoc(doc(op, 'ec_readings/qcs'))));
+await check('enter-only operator lists only own readings', assertSucceeds(getDocs(query(collection(op, 'ec_readings'), where('by', '==', 'op'), where('date', '==', '2026-12-06')))));
+await check('enter-only operator cannot list everything', assertFails(getDocs(query(collection(op, 'ec_readings'), where('date', '==', '2026-12-06')))));
+await check('viewer lists everything', assertSucceeds(getDocs(query(collection(db('viewer'), 'ec_readings'), where('date', '==', '2026-12-06')))));
 await check('manager fixes any reading', assertSucceeds(updateDoc(doc(db('qc'), 'ec_readings/old'), { ec: 0.55 })));
 await check('manager deletes any reading', assertSucceeds(deleteDoc(doc(db('qc'), 'ec_readings/old'))));
 await check('operator deletes own fresh reading', assertSucceeds(deleteDoc(doc(op, 'ec_readings/r1'))));

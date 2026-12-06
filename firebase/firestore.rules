@@ -3,7 +3,10 @@ rules_version = '2';
 // Fibro Coir app — who may read and write what. Checked on Google's side for every request,
 // so a copied app or a typed web address can't get around them.
 //
-// users/{uid}.perms holds one level per module: view < enter < manage. Admins have everything.
+// users/{uid}.perms holds one level per module:
+//   enter  — adds entries, sees only their own      view   — sees everything, adds nothing
+//   both   — enter + view                           manage — both, plus edit/delete/settings
+// Admins have manage everywhere.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -13,14 +16,16 @@ service cloud.firestore {
     function me() { return get(userPath(request.auth.uid)).data; }
     function active() { return signedIn() && exists(userPath(request.auth.uid)) && me().active == true; }
     function isAdmin() { return active() && me().role == 'admin'; }
-    function rank(l) { return l == 'manage' ? 3 : (l == 'enter' ? 2 : (l == 'view' ? 1 : 0)); }
-    function level(m) { return isAdmin() ? 3 : rank(me().get('perms', {}).get(m, 'none')); }
-    function can(m, n) { return active() && level(m) >= n; }
+    function level(m) { return isAdmin() ? 'manage' : me().get('perms', {}).get(m, 'none'); }
+    function canEnter(m) { return active() && level(m) in ['enter', 'both', 'manage']; }
+    function canView(m) { return active() && level(m) in ['view', 'both', 'manage']; }
+    function canManage(m) { return active() && level(m) == 'manage'; }
+    function hasAny(m) { return active() && level(m) in ['enter', 'view', 'both', 'manage']; }
 
     function validPerms(p) {
       return p is map
         && p.keys().hasOnly(['ec', 'husk', 'fuel', 'stock', 'stores', 'fleet', 'water', 'attendance'])
-        && p.values().toSet().hasOnly(['view', 'enter', 'manage']);
+        && p.values().toSet().hasOnly(['enter', 'view', 'both', 'manage']);
     }
 
     function validUser(d) {
@@ -65,8 +70,8 @@ service cloud.firestore {
     }
 
     match /config/ec {
-      allow read: if can('ec', 1);
-      allow write: if can('ec', 3);
+      allow read: if hasAny('ec');
+      allow write: if canManage('ec');
     }
 
     // ---------------------------------------------------------------- EC readings
@@ -84,14 +89,15 @@ service cloud.firestore {
 
     // the person who entered it may fix or delete it for 12 hours; managers any time
     function ownRecent() {
-      return can('ec', 2)
+      return canEnter('ec')
         && resource.data.by == request.auth.uid
         && request.time < resource.data.at + duration.value(12, 'h');
     }
 
     match /ec_readings/{id} {
-      allow read: if can('ec', 1);
-      allow create: if can('ec', 2)
+      // viewers see every reading; people who only enter see just their own
+      allow read: if canView('ec') || (canEnter('ec') && resource.data.by == request.auth.uid);
+      allow create: if canEnter('ec')
         && validReading(request.resource.data)
         && request.resource.data.by == request.auth.uid
         && request.resource.data.byName == me().name
@@ -102,8 +108,8 @@ service cloud.firestore {
         && request.resource.data.date == resource.data.date
         && request.resource.data.time == resource.data.time
         && request.resource.data.at == resource.data.at
-        && (can('ec', 3) || ownRecent());
-      allow delete: if can('ec', 3) || ownRecent();
+        && (canManage('ec') || ownRecent());
+      allow delete: if canManage('ec') || ownRecent();
     }
 
     // anything not listed above is closed

@@ -94,45 +94,36 @@ class _EcOverviewState extends State<EcOverview> {
     ]);
   }
 
-  /// x labels and values: one point per reading for a single day, a daily average otherwise.
-  (List<String>, List<ChartSeries>) _series(
+  /// Every reading in time order, one x position each, as the old viewer did.
+  /// Returns axis labels, read-out text (with the sample number) and one series per group.
+  (List<String>, List<String>, List<ChartSeries>) _series(
       List<EcReading> rows, EcRange range, List<(String, Color, bool Function(EcReading))> groups) {
     final asc = rows.reversed.toList();
-    if (range.oneDay) {
-      final labels = [for (final r in asc) r.time];
-      final series = [
-        for (final g in groups) ChartSeries(g.$1, g.$2, [for (final r in asc) g.$3(r) ? r.ec : null]),
-      ];
-      return (labels, series);
-    }
-    final days = <String>[];
-    for (var d = range.from; d.compareTo(range.to) <= 0; d = Ist.shift(d, 1)) {
-      days.add(d);
-      if (days.length > 400) break;
-    }
-    final series = <ChartSeries>[];
-    for (final g in groups) {
-      final byDay = EcStats.by(asc.where(g.$3), (r) => r.date);
-      series.add(ChartSeries(g.$1, g.$2, [for (final d in days) byDay[d]?.avg]));
-    }
-    return ([for (final d in days) Ist.short(d)], series);
+    final labels = [for (final r in asc) range.oneDay ? r.time : Ist.short(r.date)];
+    final details = [
+      for (final r in asc) '${range.oneDay ? '' : '${Ist.short(r.date)} '}${r.time} · #${r.sampleNo}${r.byName.isEmpty ? '' : ' · ${r.byName}'}'
+    ];
+    final series = [
+      for (final g in groups) ChartSeries(g.$1, g.$2, [for (final r in asc) g.$3(r) ? r.ec : null]),
+    ];
+    return (labels, details, series);
   }
 
   List<Widget> _hall(List<EcReading> all, EcRange range) {
     final rows = all.where((r) => r.hall).toList();
     final c = widget.config;
-    final (labels, series) = _series(rows, range, [
+    final (labels, details, series) = _series(rows, range, [
       ('Belt', Fcp.belt, (EcReading r) => r.point == 'Belt'),
       ('Block', Fcp.block, (EcReading r) => r.point == 'Block'),
     ]);
     final byPoint = EcStats.by(rows, (r) => r.point);
     return [
       Panel(
-        title: range.oneDay ? 'Belt and block readings' : 'Belt and block — daily average',
-        subtitle: range.oneDay ? 'Each dot is one sample' : 'Average of the day\'s samples',
+        title: 'Belt and block readings',
+        subtitle: '${rows.length} sample${rows.length == 1 ? '' : 's'} in time order · tap a point for its sample number',
         child: rows.isEmpty
             ? const EmptyState(icon: Icons.show_chart, title: 'No machine hall readings', body: 'Pick other dates or another person.')
-            : LineChart(labels: labels, series: series, refs: [
+            : LineChart(labels: labels, details: details, series: series, refs: [
                 RefLine('Belt limit', c.limit('Belt'), Fcp.belt.withValues(alpha: 0.55)),
                 RefLine('Block limit', c.limit('Block'), Fcp.block.withValues(alpha: 0.55)),
               ]),
@@ -166,6 +157,24 @@ class _EcOverviewState extends State<EcOverview> {
     ];
   }
 
+  /// One yard's own graph: every reading in time order, with the yard limit.
+  Widget _yardChart(String name, List<EcReading> rows, EcStats? st, EcRange range, double limit) {
+    final (labels, details, series) = _series(rows, range, [(name, Fcp.yard, (EcReading r) => true)]);
+    return Panel(
+      title: name,
+      subtitle: st == null
+          ? 'No readings for these dates'
+          : '${st.n} reading${st.n == 1 ? '' : 's'} · average ${num3(st.avg)} · highest ${num3(st.max)}'
+              '${st.over > 0 ? ' · ${st.over} over limit' : ''}',
+      trailing: st != null && st.over > 0 ? Tag.bad('${st.over} over') : (st == null ? null : const Tag.good('Within limit')),
+      child: rows.isEmpty
+          ? const Padding(padding: EdgeInsets.all(8), child: Text('No readings for this yard in these dates.', style: TextStyle(color: Fcp.muted)))
+          : LineChart(labels: labels, details: details, series: series, height: 200, refs: [
+              RefLine('Yard limit', limit, Fcp.bad.withValues(alpha: 0.6)),
+            ]),
+    );
+  }
+
   Widget _overCell(EcStats? s) {
     final n = s?.over ?? 0;
     return Text('$n', style: TextStyle(color: n > 0 ? Fcp.bad : Fcp.text, fontWeight: n > 0 ? FontWeight.w700 : FontWeight.w400));
@@ -173,10 +182,11 @@ class _EcOverviewState extends State<EcOverview> {
 
   List<Widget> _yards(List<EcReading> all, EcRange range) {
     final yardRows = all.where((r) => r.point == 'Yard').toList();
-    final byYard = EcStats.by(yardRows, (r) => r.yard.isEmpty ? 'Yard' : r.yard);
+    String nameOf(EcReading r) => r.yard.isEmpty ? 'Yard' : r.yard;
+    final byYard = EcStats.by(yardRows, nameOf);
     final lastOf = <String, EcReading>{};
     for (final r in yardRows) {
-      lastOf.putIfAbsent(r.yard.isEmpty ? 'Yard' : r.yard, () => r); // rows are newest first
+      lastOf.putIfAbsent(nameOf(r), () => r); // rows are newest first
     }
     final names = byYard.keys.toList()
       ..sort((a, b) {
@@ -184,28 +194,45 @@ class _EcOverviewState extends State<EcOverview> {
         if (x != 0) return x;
         return (byYard[b]!.avg ?? 0).compareTo(byYard[a]!.avg ?? 0);
       });
-    if (yard != null && !byYard.containsKey(yard)) yard = null;
-    final shown = yard == null ? names.take(6).toList() : [yard!];
-    final groups = <(String, Color, bool Function(EcReading))>[
-      for (var i = 0; i < shown.length; i++)
-        (shown[i], Fcp.series[i % Fcp.series.length], (EcReading r) => (r.yard.isEmpty ? 'Yard' : r.yard) == shown[i]),
-    ];
-    final (labels, series) = _series(yardRows, range, groups);
+    // the picker lists every set-up yard, plus any older yard name found in the readings
+    final choices = [...widget.config.yards, ...names.where((n) => !widget.config.yards.contains(n))];
+    if (yard != null && !choices.contains(yard)) yard = null;
+    final shown = yard == null ? names : [yard!];
+    final limit = widget.config.limit('Yard');
     return [
-      Panel(
-        title: yard == null ? 'Yards${names.length > 6 ? ' — 6 worst shown' : ''}' : yard!,
-        subtitle: range.oneDay ? 'Each dot is one sample' : 'Daily average per yard',
-        trailing: yard == null ? null : TextButton(onPressed: () => setState(() => yard = null), child: const Text('All yards')),
-        child: yardRows.isEmpty
-            ? const EmptyState(icon: Icons.grass_outlined, title: 'No yard readings', body: 'Pick other dates or another person.')
-            : LineChart(labels: labels, series: series, refs: [
-                RefLine('Yard limit', widget.config.limit('Yard'), Fcp.bad.withValues(alpha: 0.6)),
-              ]),
-      ),
+      Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        SizedBox(
+          width: 280,
+          child: DropdownButtonFormField<String>(
+            key: ValueKey('yard-pick-$yard-${choices.length}'),
+            initialValue: yard ?? '',
+            isExpanded: true,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.grass_outlined, size: 18),
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ),
+            items: [
+              const DropdownMenuItem(value: '', child: Text('All yards')),
+              for (final n in choices) DropdownMenuItem(value: n, child: Text(n, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) => setState(() => yard = (v == null || v.isEmpty) ? null : v),
+          ),
+        ),
+        Text(
+          yard == null ? '${names.length} yard${names.length == 1 ? '' : 's'} with readings · ${range.label}' : range.label,
+          style: const TextStyle(color: Fcp.muted, fontSize: 13),
+        ),
+      ]),
       const SizedBox(height: 16),
+      if (shown.isEmpty)
+        const Panel(child: EmptyState(icon: Icons.grass_outlined, title: 'No yard readings', body: 'Pick other dates, another yard or another person.')),
+      for (final n in shown) ...[
+        _yardChart(n, yardRows.where((r) => nameOf(r) == n).toList(), byYard[n], range, limit),
+        const SizedBox(height: 16),
+      ],
       Panel(
-        title: 'Yards, worst first',
-        subtitle: 'Tap a yard to see only that yard',
+        title: 'All yards, worst first',
+        subtitle: 'Tap a yard to show only its graph',
         padding: EdgeInsets.zero,
         child: names.isEmpty
             ? const Padding(padding: EdgeInsets.all(16), child: Text('No yard readings for these dates.', style: TextStyle(color: Fcp.muted)))

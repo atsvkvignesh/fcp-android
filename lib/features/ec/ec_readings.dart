@@ -54,7 +54,7 @@ class _EcReadingsPageState extends State<EcReadingsPage> {
   @override
   Widget build(BuildContext context) {
     final me = Scope.me(context);
-    final manage = me.level(Module.ec).atLeast(Level.manage);
+    final manage = me.canManage(Module.ec);
     return ListenableBuilder(
       listenable: widget.range,
       builder: (context, _) {

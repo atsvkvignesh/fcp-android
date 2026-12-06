@@ -25,6 +25,7 @@ const people = {
   boss: { name: 'Shree Vignesh', role: 'admin', perms: {} },
   op: { name: 'Selvarani', role: 'user', perms: { ec: 'enter' } },
   qc: { name: 'Head QC', role: 'user', perms: { ec: 'manage', husk: 'view' } },
+  sup: { name: 'Supervisor', role: 'user', perms: { ec: 'both' } },
   appa: { name: 'A. Tamilselvan', role: 'user', perms: { ec: 'view', husk: 'view', fuel: 'view', stock: 'view', attendance: 'view' } },
   driver: { name: 'Velingiri', role: 'user', perms: { husk: 'enter', fuel: 'enter' } },
 };

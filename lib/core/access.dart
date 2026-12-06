@@ -1,28 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What a person may do in one module. Each level includes the ones below it.
+/// What a person may do in one module. Entering and viewing are separate: an operator can
+/// enter readings without seeing the reports, and a viewer can see reports without entering.
 enum Level {
-  none(0, 'No access'),
-  view(1, 'View'),
-  enter(2, 'Enter'),
-  manage(3, 'Manage');
+  none('No access'),
+  enter('Enter only'),
+  view('View only'),
+  both('Enter & view'),
+  manage('Manage');
 
-  const Level(this.rank, this.label);
-  final int rank;
+  const Level(this.label);
   final String label;
 
   String get help => switch (this) {
         Level.none => 'Cannot see this module',
-        Level.view => 'Sees records and reports',
-        Level.enter => 'Adds entries, sees records',
-        Level.manage => 'Edits, deletes and sets the module up',
+        Level.enter => 'Adds entries and sees only their own',
+        Level.view => 'Sees all records and reports',
+        Level.both => 'Adds entries and sees all records and reports',
+        Level.manage => 'Also edits, deletes and sets the module up',
       };
+
+  bool get canEnter => this == Level.enter || this == Level.both || this == Level.manage;
+  bool get canView => this == Level.view || this == Level.both || this == Level.manage;
+  bool get canManage => this == Level.manage;
 
   static Level parse(Object? v) =>
       Level.values.firstWhere((l) => l.name == v, orElse: () => Level.none);
-
-  bool atLeast(Level other) => rank >= other.rank;
 }
 
 /// The parts of the app. Access is given per module.
@@ -80,7 +84,10 @@ class UserProfile {
 
   Level level(Module m) => isAdmin ? Level.manage : (perms[m.key] ?? Level.none);
 
-  bool can(Module m, Level l) => active && level(m).atLeast(l);
+  bool canEnter(Module m) => active && level(m).canEnter;
+  bool canView(Module m) => active && level(m).canView;
+  bool canManage(Module m) => active && level(m).canManage;
+  bool hasAny(Module m) => active && level(m) != Level.none;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();

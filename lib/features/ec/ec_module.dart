@@ -88,15 +88,15 @@ class _EcModulePageState extends State<EcModulePage> {
     final me = Scope.me(context);
     final lvl = me.level(Module.ec);
     final tabs = <(String, Widget Function(EcConfig))>[
-      if (lvl.atLeast(Level.view)) ('Overview', (c) => EcOverview(config: c, range: range)),
-      if (lvl.atLeast(Level.enter)) ('New reading', (c) => EcEntryPage(config: c)),
-      if (lvl.atLeast(Level.view)) ('Readings', (c) => EcReadingsPage(config: c, range: range)),
-      if (lvl.atLeast(Level.manage)) ('Settings', (c) => EcSettingsPage(config: c)),
+      if (lvl.canView) ('Overview', (c) => EcOverview(config: c, range: range)),
+      if (lvl.canEnter) ('New reading', (c) => EcEntryPage(config: c)),
+      if (lvl.canView) ('Readings', (c) => EcReadingsPage(config: c, range: range)),
+      if (lvl.canManage) ('Settings', (c) => EcSettingsPage(config: c)),
     ];
     // people who only enter readings start on the entry form
     final names = [for (final t in tabs) t.$1];
     final asked = {'overview': 'Overview', 'entry': 'New reading', 'readings': 'Readings', 'settings': 'Settings'}[FcpFirebase.demoParam('tab')];
-    final start = asked != null && names.contains(asked) ? names.indexOf(asked) : (lvl == Level.enter ? 1 : 0);
+    final start = asked != null && names.contains(asked) ? names.indexOf(asked) : 0;
     return StreamBuilder<EcConfig>(
       stream: EcRepo.config(),
       builder: (context, snap) {

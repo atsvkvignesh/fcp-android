@@ -6,12 +6,15 @@ import '../core/db.dart';
 import 'theme.dart';
 
 class ChartSeries {
-  const ChartSeries(this.name, this.color, this.values);
+  const ChartSeries(this.name, this.color, this.values, {this.join = true});
   final String name;
   final Color color;
 
   /// one value per x label; null = no reading there
   final List<double?> values;
+
+  /// true: the line runs on past empty places; false: it breaks there
+  final bool join;
 }
 
 class RefLine {
@@ -29,9 +32,13 @@ class LineChart extends StatefulWidget {
     required this.series,
     this.refs = const [],
     this.height = 220,
+    this.details,
   });
 
   final List<String> labels;
+
+  /// what the read-out says for each point (defaults to the label)
+  final List<String>? details;
   final List<ChartSeries> series;
   final List<RefLine> refs;
   final double height;
@@ -68,7 +75,7 @@ class _LineChartState extends State<LineChart> {
     final i = picked;
     final readout = i == null
         ? 'Tap the chart to read values'
-        : '${widget.labels[i]}:  ' +
+        : '${widget.details != null && i < widget.details!.length ? widget.details![i] : widget.labels[i]}:  ' +
             widget.series
                 .where((s) => i < s.values.length && s.values[i] != null)
                 .map((s) => '${s.name} ${num3(s.values[i])}')
@@ -211,7 +218,7 @@ class _ChartPainter extends CustomPainter {
       for (var i = 0; i < n && i < s.values.length; i++) {
         final v = s.values[i];
         if (v == null) {
-          open = false;
+          if (!s.join) open = false;
           continue;
         }
         final o = Offset(x(i), y(v));

@@ -305,7 +305,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
   }
 
   bool _canChange(UserProfile me, EcReading r) {
-    if (me.level(Module.ec).atLeast(Level.manage)) return true;
+    if (me.canManage(Module.ec)) return true;
     if (r.by != me.uid) return false;
     final at = r.at;
     return at == null || DateTime.now().difference(at).inHours < 12;

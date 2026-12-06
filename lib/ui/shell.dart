@@ -25,7 +25,7 @@ class _AppShellState extends State<AppShell> {
   void go(String key) => setState(() => current = key);
 
   List<Module> _modules(UserProfile me) =>
-      [for (final m in Module.values) if (me.isAdmin || me.level(m).atLeast(Level.view) || me.level(m).atLeast(Level.enter)) m];
+      [for (final m in Module.values) if (me.isAdmin || me.hasAny(m)) m];
 
   String _title(UserProfile me) {
     if (current == 'home') return 'Dashboard';

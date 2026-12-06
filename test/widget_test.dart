@@ -53,12 +53,17 @@ void main() {
   });
 
   test('access levels', () {
-    final u = UserProfile(uid: 'x', username: 'a', name: 'Anu Priya', role: 'user', active: true, perms: {'ec': Level.enter});
-    expect(u.can(Module.ec, Level.view), true);
-    expect(u.can(Module.ec, Level.manage), false);
-    expect(u.can(Module.stock, Level.view), false);
+    final u = UserProfile(uid: 'x', username: 'a', name: 'Anu Priya', role: 'user', active: true, perms: {'ec': Level.enter, 'stock': Level.view});
+    expect(u.canEnter(Module.ec), true);
+    expect(u.canView(Module.ec), false);
+    expect(u.canManage(Module.ec), false);
+    expect(u.canView(Module.stock), true);
+    expect(u.canEnter(Module.stock), false);
+    expect(u.hasAny(Module.fuel), false);
     expect(u.initials, 'AP');
+    final both = UserProfile(uid: 'z', username: 'c', name: 'C', role: 'user', active: true, perms: {'ec': Level.both});
+    expect(both.canEnter(Module.ec) && both.canView(Module.ec) && !both.canManage(Module.ec), true);
     final off = UserProfile(uid: 'y', username: 'b', name: 'B', role: 'admin', active: false, perms: {});
-    expect(off.can(Module.ec, Level.view), false);
+    expect(off.canView(Module.ec), false);
   });
 }
