@@ -19,6 +19,8 @@ class DailyMessage {
 
   static DailyMessage? fromDoc(Map<String, dynamic>? m, String day) {
     if (m == null || m['date'] != day) return null;
+    // only messages an admin wrote in the app (they carry `by`); quotes from the old bridge script are ignored
+    if ((m['by'] ?? '').toString().isEmpty) return null;
     final t = (m['text'] ?? '').toString().trim();
     if (t.isEmpty) return null;
     return DailyMessage(t, (m['author'] ?? '').toString().trim());

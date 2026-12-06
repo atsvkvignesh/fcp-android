@@ -69,7 +69,8 @@ void main() {
   });
 
   test('message to everyone: only today\'s, only when written', () {
-    final m = DailyMessage.fromDoc({'date': '2026-12-06', 'text': ' Do it well. ', 'author': 'Shree'}, '2026-12-06');
+    final m = DailyMessage.fromDoc({'date': '2026-12-06', 'text': ' Do it well. ', 'author': 'Shree', 'by': 'u1'}, '2026-12-06');
+    expect(DailyMessage.fromDoc({'date': '2026-12-06', 'text': 'A quote', 'author': 'X', 'source': 'Wikiquote'}, '2026-12-06'), isNull);
     expect(m!.text, 'Do it well.');
     expect(DailyMessage.fromDoc({'date': '2026-12-05', 'text': 'old'}, '2026-12-06'), isNull);
     expect(DailyMessage.fromDoc(null, '2026-12-06'), isNull);

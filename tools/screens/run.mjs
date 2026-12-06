@@ -53,7 +53,7 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'config/setup'), { done: true, at: Timestamp.now(), by: uid.boss });
   await setDoc(doc(db, 'config/ec'), { limits, yards, conditions: conds, grids: { 'Balan Mango Trees Yard': { rows: 5, cols: 10 }, 'Balan L Bed': { rows: 3, cols: 6 } } });
   await setDoc(doc(db, 'ec_yards/Balan Mango Trees Yard'), { yard: 'Balan Mango Trees Yard', round: 2, note: 'sprayed water', by: uid.op, byName: 'Selvarani', at: Timestamp.now() });
-  await setDoc(doc(db, 'config/daily'), { date: today, text: 'Good work today, everyone. From tomorrow every EC reading goes into the new app, not the form.', author: 'Shree' });
+  await setDoc(doc(db, 'config/daily'), { date: today, text: 'Good work today, everyone. From tomorrow every EC reading goes into the new app, not the form.', author: 'Shree', by: uid.boss });
   let n = 0;
   for (let back = 9; back >= 0; back--) {
     const day = ymd(new Date(istNow.getTime() - back * 86400e3));

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db.dart';
+import '../../core/firebase_config.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/theme.dart';
@@ -170,7 +171,7 @@ class _LoginPageState extends State<LoginPage> {
           },
         ),
         const SizedBox(height: 8),
-        const Center(child: Tag.warn('Test build')),
+        const Center(child: Tag.warn('Test build ${FcpFirebase.build}')),
       ]),
     );
     if (!wide) {

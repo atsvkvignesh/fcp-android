@@ -56,7 +56,7 @@ jobs:
         run: flutter test 2>&1 | tail -40
 
       - name: Build web
-        run: flutter build web --release --dart-define-from-file=config/firebase.json --build-number=${{ github.run_number }}
+        run: flutter build web --release --dart-define-from-file=config/firebase.json --dart-define=FCP_BUILD=${{ github.run_number }} --build-number=${{ github.run_number }}
 
       - name: Save the web build to the crm-web branch
         run: |
@@ -74,7 +74,7 @@ jobs:
         env:
           FCP_TEST_KEYSTORE_PASSWORD: ${{ secrets.FCP_TEST_KEYSTORE_PASSWORD }}
         run: |
-          flutter build apk --release --split-per-abi --dart-define-from-file=config/firebase.json \
+          flutter build apk --release --split-per-abi --dart-define-from-file=config/firebase.json --dart-define=FCP_BUILD=${{ github.run_number }} \
             --build-number=${{ github.run_number }} --build-name=0.1.${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk FCP-Test.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk FCP-Test-old-phones.apk

@@ -124,7 +124,7 @@ class _TopBar extends StatelessWidget {
         ),
         Text(title, style: TextStyle(color: Fcp.text, fontSize: 14, fontWeight: FontWeight.w600)),
         const SizedBox(width: 12),
-        const Tag.warn('Test build'),
+        const Tag.warn('Test build ${FcpFirebase.build}'),
         const Spacer(),
         _UserMenu(onAccount: onAccount),
       ]),
@@ -258,7 +258,7 @@ class _SideBar extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5)),
-                    Text(me.isAdmin ? 'Admin' : 'Staff', style: TextStyle(color: Fcp.navyMuted, fontSize: 12)),
+                    Text('${me.isAdmin ? 'Admin' : 'Staff'} · build ${FcpFirebase.build}', style: TextStyle(color: Fcp.navyMuted, fontSize: 12)),
                   ]),
                 ),
                 IconButton(

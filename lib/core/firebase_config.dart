@@ -10,6 +10,9 @@ class FcpFirebase {
   static const webAppId = String.fromEnvironment('FCP_WEB_APP_ID');
   static const senderId = String.fromEnvironment('FCP_SENDER_ID', defaultValue: '763602141191');
 
+  /// Build number from GitHub (shown on screen so you can tell which version a phone has).
+  static const build = String.fromEnvironment('FCP_BUILD', defaultValue: 'dev');
+
   /// Test builds that talk to the Firebase emulators instead of the real project.
   static const useEmulator = bool.fromEnvironment('FCP_EMULATOR');
 
