@@ -60,9 +60,11 @@ jobs:
         env:
           FCP_TEST_KEYSTORE_PASSWORD: ${{ secrets.FCP_TEST_KEYSTORE_PASSWORD }}
         run: |
-          flutter build apk --release --dart-define-from-file=config/firebase.json \
+          flutter build apk --release --split-per-abi --dart-define-from-file=config/firebase.json \
             --build-number=${{ github.run_number }} --build-name=0.1.${{ github.run_number }}
-          cp build/app/outputs/flutter-apk/app-release.apk FCP-Test.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk FCP-Test.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk FCP-Test-old-phones.apk
+          ls -la *.apk
 
       - name: Save generated platform files
         if: always()
@@ -91,8 +93,11 @@ jobs:
           make_latest: false
           body: |
             Test build of the new Flutter + Firebase app (crm branch). Installs next to the live app.
+            FCP-Test.apk is for most phones; FCP-Test-old-phones.apk only if that one won't install.
             Built from ${{ github.sha }}.
-          files: FCP-Test.apk
+          files: |
+            FCP-Test.apk
+            FCP-Test-old-phones.apk
 
   rules:
     runs-on: ubuntu-latest

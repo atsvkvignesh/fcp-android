@@ -313,7 +313,10 @@ class SimpleTable extends StatelessWidget {
       final width = box.maxWidth < minWidth ? minWidth : box.maxWidth;
       Widget cell(Widget w, int i) => Expanded(
             flex: flex != null && i < flex!.length ? flex![i] : 1,
-            child: Align(alignment: numeric.contains(i) ? Alignment.centerRight : Alignment.centerLeft, child: w),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Align(alignment: numeric.contains(i) ? Alignment.centerRight : Alignment.centerLeft, child: w),
+            ),
           );
       final table = SizedBox(
         width: width,

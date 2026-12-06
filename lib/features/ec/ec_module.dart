@@ -184,7 +184,10 @@ class RangeBar extends StatelessWidget {
           key: ValueKey('who-${range.person}-${people.length}'),
           initialValue: who.contains(range.person) ? range.person : '',
           isExpanded: true,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline, size: 18)),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.person_outline, size: 18),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          ),
           items: [
             for (final p in who) DropdownMenuItem(value: p, child: Text(p.isEmpty ? 'Everyone' : p, overflow: TextOverflow.ellipsis)),
           ],

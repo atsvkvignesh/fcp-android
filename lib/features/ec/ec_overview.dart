@@ -73,7 +73,7 @@ class _EcOverviewState extends State<EcOverview> {
   Widget _kpis(List<EcReading> rows) {
     final s = EcStats.of(rows);
     final last = rows.isEmpty ? null : rows.first;
-    return AutoGrid(min: 190, children: [
+    return AutoGrid(min: isPhone(context) ? 150 : 190, children: [
       Kpi(label: 'Readings', value: '${s.n}', icon: Icons.science_outlined, note: widget.range.label),
       Kpi(
         label: 'Over limit',

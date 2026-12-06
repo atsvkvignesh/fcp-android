@@ -17,7 +17,8 @@ class DashboardPage extends StatelessWidget {
 
   String _hello(String name) {
     final h = Ist.now().hour;
-    final first = name.trim().split(RegExp(r'\s+')).first;
+    final parts = name.trim().split(RegExp(r'\s+'));
+    final first = parts.firstWhere((p) => p.replaceAll('.', '').length > 2, orElse: () => name.trim());
     final part = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
     return '$part, $first';
   }

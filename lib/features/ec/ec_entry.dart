@@ -258,7 +258,16 @@ class _EcEntryPageState extends State<EcEntryPage> {
       stream: EcRepo.mine(me.uid, today),
       builder: (c, snap) {
         final rows = snap.data ?? const <EcReading>[];
-        if (rows.isNotEmpty && _lastSample.isEmpty) _lastSample = rows.first.sampleNo;
+        if (rows.isNotEmpty && _lastSample.isEmpty) {
+          _lastSample = rows.first.sampleNo;
+          // suggest the next sample number once, when today's list first arrives
+          final n = int.tryParse(_lastSample);
+          if (n != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _editing == null && _sample.text.isEmpty) _sample.text = '${n + 1}';
+            });
+          }
+        }
         final waiting = rows.where((r) => r.pending).length;
         Widget body;
         if (snap.hasError) {
