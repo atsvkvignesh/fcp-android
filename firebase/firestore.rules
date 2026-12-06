@@ -1,0 +1,111 @@
+rules_version = '2';
+
+// Fibro Coir app — who may read and write what. Checked on Google's side for every request,
+// so a copied app or a typed web address can't get around them.
+//
+// users/{uid}.perms holds one level per module: view < enter < manage. Admins have everything.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function active() { return signedIn() && exists(userPath(request.auth.uid)) && me().active == true; }
+    function isAdmin() { return active() && me().role == 'admin'; }
+    function rank(l) { return l == 'manage' ? 3 : (l == 'enter' ? 2 : (l == 'view' ? 1 : 0)); }
+    function level(m) { return isAdmin() ? 3 : rank(me().get('perms', {}).get(m, 'none')); }
+    function can(m, n) { return active() && level(m) >= n; }
+
+    function validPerms(p) {
+      return p is map
+        && p.keys().hasOnly(['ec', 'husk', 'fuel', 'stock', 'stores', 'fleet', 'water', 'attendance'])
+        && p.values().toSet().hasOnly(['view', 'enter', 'manage']);
+    }
+
+    function validUser(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.username is string && d.username.matches('^[a-z0-9._-]{3,30}$')
+        && d.role in ['admin', 'user']
+        && d.active is bool
+        && validPerms(d.perms);
+    }
+
+    // first run only: the person creating the very first account becomes admin
+    function firstAdmin(uid) {
+      return signedIn() && request.auth.uid == uid
+        && !exists(/databases/$(database)/documents/config/setup)
+        && existsAfter(/databases/$(database)/documents/config/setup)
+        && request.resource.data.role == 'admin'
+        && request.resource.data.active == true
+        && validUser(request.resource.data);
+    }
+
+    // ---------------------------------------------------------------- people
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if firstAdmin(uid) || (isAdmin() && validUser(request.resource.data));
+      // an admin can't demote or switch off themselves; user names never change
+      allow update: if isAdmin()
+        && validUser(request.resource.data)
+        && request.resource.data.username == resource.data.username
+        && (uid != request.auth.uid || (request.resource.data.role == 'admin' && request.resource.data.active == true));
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- set-up
+
+    match /config/setup {
+      allow read: if true;
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/config/setup)
+        && getAfter(userPath(request.auth.uid)).data.role == 'admin';
+      allow update, delete: if false;
+    }
+
+    match /config/ec {
+      allow read: if can('ec', 1);
+      allow write: if can('ec', 3);
+    }
+
+    // ---------------------------------------------------------------- EC readings
+
+    function validReading(d) {
+      return d.point in ['Belt', 'Block', 'Yard']
+        && d.ec is number && d.ec >= 0 && d.ec <= 50
+        && d.limit is number
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.time is string && d.time.matches('^[0-9]{2}:[0-9]{2}$')
+        && d.sampleNo is string && d.sampleNo.size() > 0 && d.sampleNo.size() <= 20
+        && d.yard is string && d.condition is string
+        && d.by is string && d.byName is string;
+    }
+
+    // the person who entered it may fix or delete it for 12 hours; managers any time
+    function ownRecent() {
+      return can('ec', 2)
+        && resource.data.by == request.auth.uid
+        && request.time < resource.data.at + duration.value(12, 'h');
+    }
+
+    match /ec_readings/{id} {
+      allow read: if can('ec', 1);
+      allow create: if can('ec', 2)
+        && validReading(request.resource.data)
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.byName == me().name
+        && request.resource.data.at == request.time;
+      allow update: if validReading(request.resource.data)
+        && request.resource.data.by == resource.data.by
+        && request.resource.data.byName == resource.data.byName
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.time == resource.data.time
+        && request.resource.data.at == resource.data.at
+        && (can('ec', 3) || ownRecent());
+      allow delete: if can('ec', 3) || ownRecent();
+    }
+
+    // anything not listed above is closed
+  }
+}
