@@ -78,7 +78,9 @@ class EcReadingsTable extends StatelessWidget {
                     [
                       if (showDate) Ist.short(rows[i].date),
                       rows[i].time,
+                      if (rows[i].point == 'Yard') 'R${rows[i].round}${rows[i].section.isEmpty ? '' : ' ${rows[i].section}'}',
                       if (rows[i].condition.isNotEmpty) rows[i].condition,
+                      if (rows[i].note.isNotEmpty) rows[i].note,
                       if (showWho) rows[i].byName,
                     ].join(' · '),
                     maxLines: 1,
@@ -105,7 +107,7 @@ class EcReadingsTable extends StatelessWidget {
       'Sample',
       'Point',
       'Yard',
-      'Condition',
+      'Condition / note',
       if (showWho) 'By',
       'EC',
       'Status',
@@ -143,8 +145,19 @@ class EcReadingsTable extends StatelessWidget {
               const SizedBox(width: 6),
               Text(r.point),
             ]),
-            Text(r.point == 'Yard' ? r.yard : '—', overflow: TextOverflow.ellipsis),
-            Text(r.condition.isEmpty ? '—' : r.condition, overflow: TextOverflow.ellipsis),
+            r.point == 'Yard'
+                ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(r.yard, overflow: TextOverflow.ellipsis),
+                    Text('Round ${r.round}${r.section.isEmpty ? '' : ' · square ${r.section}'}',
+                        style: TextStyle(fontSize: 12, color: Fcp.muted)),
+                  ])
+                : const Text('—'),
+            r.note.isEmpty
+                ? Text(r.condition.isEmpty ? '—' : r.condition, overflow: TextOverflow.ellipsis)
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(r.condition.isEmpty ? '—' : r.condition, overflow: TextOverflow.ellipsis),
+                    Text(r.note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Fcp.muted)),
+                  ]),
             if (showWho) Text(r.byName, overflow: TextOverflow.ellipsis),
             Text(num3(r.ec),
                 style: TextStyle(fontWeight: FontWeight.w700, color: r.over ? Fcp.bad : Fcp.text)),

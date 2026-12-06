@@ -51,7 +51,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   }
   await setDoc(doc(db, 'users', await signUp('ravi')), { username: 'ravi', name: 'Ravi', role: 'user', active: false, perms: { ec: 'enter' } });
   await setDoc(doc(db, 'config/setup'), { done: true, at: Timestamp.now(), by: uid.boss });
-  await setDoc(doc(db, 'config/ec'), { limits, yards, conditions: conds });
+  await setDoc(doc(db, 'config/ec'), { limits, yards, conditions: conds, grids: { 'Balan Mango Trees Yard': { rows: 5, cols: 10 }, 'Balan L Bed': { rows: 3, cols: 6 } } });
+  await setDoc(doc(db, 'ec_yards/Balan Mango Trees Yard'), { yard: 'Balan Mango Trees Yard', round: 2, note: 'sprayed water', by: uid.op, byName: 'Selvarani', at: Timestamp.now() });
   await setDoc(doc(db, 'config/daily'), { date: today, text: 'Good work today, everyone. From tomorrow every EC reading goes into the new app, not the form.', author: 'Shree' });
   let n = 0;
   for (let back = 9; back >= 0; back--) {
@@ -73,6 +74,25 @@ await env.withSecurityRulesDisabled(async (ctx) => {
         ec, limit: limits[point], by: uid[who], byName: people[who].name,
         at: Timestamp.fromMillis(Date.parse(`${day}T${hh}:${mm}:00Z`) - IST),
       });
+    }
+  }
+  // a yard map: Mango Trees, 5 x 10 squares, round 1 three days ago, water spray, round 2 since
+  for (let back = 3; back >= 0; back--) {
+    const day = ymd(new Date(istNow.getTime() - back * 86400e3));
+    const round = back >= 2 ? 1 : 2;
+    for (let k = 0; k < 14; k++) {
+      const r = Math.floor(rnd() * 5), c = Math.floor(rnd() * 10);
+      const hot = (r <= 1 && c >= 6);   // one wet corner
+      const base = round === 1 ? (hot ? 0.42 : 0.29) : (hot ? 0.31 : 0.22);
+      const ec = Math.round((base + (rnd() - 0.5) * 0.08) * 100) / 100;
+      const mm = 10 + k * 3;
+      await setDoc(doc(db, 'ec_readings', `map${back}_${k}`), {
+        date: day, time: `${String(9 + Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`,
+        sampleNo: String(100 + k), point: 'Yard', yard: 'Balan Mango Trees Yard', condition: 'Half dry',
+        round, section: String.fromCharCode(65 + r) + (c + 1), note: round === 2 && k === 0 ? 'after water spray' : '',
+        ec, limit: 0.3, by: uid.op, byName: 'Selvarani', at: Timestamp.fromMillis(Date.parse(`${day}T09:${String(mm % 60).padStart(2, '0')}:00Z`) - IST),
+      });
+      n++;
     }
   }
   console.log('seeded', n, 'readings, today', today);
@@ -109,6 +129,10 @@ const shots = [
   ['14-ec-overview-phone', 'demo=appa&page=ec&range=week', 'phone'],
   ['15-tablet-readings', 'demo=qc&page=ec&tab=readings&range=week', 'tablet'],
   ['16-daily-message', 'demo=op&daily=on', 'phone'],
+  ['21-yard-map', 'demo=boss&page=ec&tab=overview&range=week&area=yards&yard=Balan Mango Trees Yard', 'desk'],
+  ['22-yard-map-phone', 'demo=appa&page=ec&range=week&area=yards&yard=Balan Mango Trees Yard', 'phone'],
+  ['23-entry-square-phone', 'demo=op&page=ec&pickyard=Balan Mango Trees Yard', 'phone'],
+  ['24-settings-yards', 'demo=boss&page=ec&tab=settings', 'desk'],
   ['17-dark-dashboard', 'demo=boss&theme=dark', 'desk'],
   ['18-dark-ec-yards', 'demo=boss&theme=dark&page=ec&tab=overview&range=week&area=yards', 'desk'],
   ['19-dark-entry-phone', 'demo=op&theme=dark&page=ec', 'phone'],

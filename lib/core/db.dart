@@ -7,6 +7,9 @@ class Db {
   static CollectionReference<Map<String, dynamic>> get users => fs.collection('users');
   static CollectionReference<Map<String, dynamic>> get ecReadings => fs.collection('ec_readings');
 
+  /// One record per yard: the round its testing is in now (ec_yards/{yard name}).
+  static CollectionReference<Map<String, dynamic>> get ecYards => fs.collection('ec_yards');
+
   /// Public flag: set once the first admin exists.
   static DocumentReference<Map<String, dynamic>> get setup => fs.collection('config').doc('setup');
   static DocumentReference<Map<String, dynamic>> get ecConfig => fs.collection('config').doc('ec');

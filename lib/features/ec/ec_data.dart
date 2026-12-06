@@ -3,12 +3,34 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/db.dart';
 
 /// EC set-up: limits per point, the yard list and the material conditions. config/ec
+/// A yard drawn as a grid of sections: rows A, B, C ... and columns 1, 2, 3 ...
+class YardGridSize {
+  const YardGridSize(this.rows, this.cols);
+  final int rows;
+  final int cols;
+
+  static String rowName(int r) => String.fromCharCode(65 + r);
+  static String cell(int r, int c) => '${rowName(r)}${c + 1}';
+
+  bool contains(String section) {
+    if (section.length < 2) return false;
+    final r = section.codeUnitAt(0) - 65;
+    final c = int.tryParse(section.substring(1));
+    return r >= 0 && r < rows && c != null && c >= 1 && c <= cols;
+  }
+
+  Map<String, int> toMap() => {'rows': rows, 'cols': cols};
+}
+
 class EcConfig {
-  const EcConfig({required this.limits, required this.yards, required this.conditions});
+  const EcConfig({required this.limits, required this.yards, required this.conditions, this.grids = const {}});
 
   final Map<String, double> limits;
   final List<String> yards;
   final List<String> conditions;
+
+  /// yard name → its grid of sections; yards without one have no map
+  final Map<String, YardGridSize> grids;
 
   static const points = ['Belt', 'Block', 'Yard'];
 
@@ -43,10 +65,23 @@ class EcConfig {
       },
       yards: list(m['yards'], defaults.yards),
       conditions: list(m['conditions'], defaults.conditions),
+      grids: {
+        for (final e in ((m['grids'] as Map?) ?? const {}).entries)
+          if (e.value is Map && (e.value as Map)['rows'] is num && (e.value as Map)['cols'] is num)
+            e.key.toString(): YardGridSize(
+              ((e.value as Map)['rows'] as num).toInt().clamp(1, 26),
+              ((e.value as Map)['cols'] as num).toInt().clamp(1, 30),
+            ),
+      },
     );
   }
 
-  Map<String, dynamic> toMap() => {'limits': limits, 'yards': yards, 'conditions': conditions};
+  Map<String, dynamic> toMap() => {
+        'limits': limits,
+        'yards': yards,
+        'conditions': conditions,
+        'grids': {for (final e in grids.entries) e.key: e.value.toMap()},
+      };
 }
 
 /// One EC reading. ec_readings/{id}
@@ -63,6 +98,9 @@ class EcReading {
     required this.limit,
     required this.by,
     required this.byName,
+    this.round = 1,
+    this.note = '',
+    this.section = '',
     this.at,
     this.pending = false,
   });
@@ -86,6 +124,16 @@ class EcReading {
   final double limit;
   final String by;
   final String byName;
+
+  /// testing round of the yard (1, 2, 3 ...): a new round after spraying or any other process.
+  /// Readings from before rounds existed count as round 1.
+  final int round;
+
+  /// optional: what was done or where (e.g. "after 2nd water spray, north end")
+  final String note;
+
+  /// square of the yard's grid the sample came from, e.g. C4 ('' if not given)
+  final String section;
   final DateTime? at;
 
   /// saved on the phone, not yet on the server
@@ -111,6 +159,9 @@ class EcReading {
       limit: (m['limit'] is num) ? (m['limit'] as num).toDouble() : EcConfig.defaults.limit((m['point'] ?? '').toString()),
       by: (m['by'] ?? '').toString(),
       byName: (m['byName'] ?? '').toString(),
+      round: (m['round'] is num) ? (m['round'] as num).toInt() : 1,
+      note: (m['note'] ?? '').toString(),
+      section: (m['section'] ?? '').toString(),
       at: at is Timestamp ? at.toDate() : null,
       pending: d.metadata.hasPendingWrites,
     );
@@ -187,6 +238,37 @@ class EcRepo {
 
   /// Saves a reading. Works with no signal: it is kept on the phone and sent later.
   /// Returns at once; errors (like no access) come back through [onError].
+  static String yardKey(String yard) => yard.replaceAll('/', '-').trim();
+
+  /// The round a yard is in now (1 if nobody has set one).
+  static Stream<int> yardRound(String yard) => Db.ecYards
+      .doc(yardKey(yard))
+      .snapshots()
+      .map((s) => (s.data()?['round'] is num) ? (s.data()!['round'] as num).toInt() : 1);
+
+  static Future<int> yardRoundNow(String yard) async {
+    try {
+      final s = await Db.ecYards.doc(yardKey(yard)).get().timeout(const Duration(seconds: 4));
+      final r = s.data()?['round'];
+      return r is num ? r.toInt() : 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  /// Moves a yard to another round; everyone's next reading of that yard uses it.
+  static void setYardRound(String yard, int round,
+      {String note = '', required String uid, required String name, required void Function(String) onError}) {
+    Db.ecYards.doc(yardKey(yard)).set({
+      'yard': yard,
+      'round': round,
+      'note': note.trim(),
+      'by': uid,
+      'byName': name,
+      'at': FieldValue.serverTimestamp(),
+    }).catchError((Object e) => onError(e.toString()));
+  }
+
   static void add({
     required String point,
     required String yard,
@@ -197,6 +279,9 @@ class EcRepo {
     required String uid,
     required String name,
     required void Function(String) onError,
+    int round = 1,
+    String note = '',
+    String section = '',
   }) {
     final now = Ist.now();
     Db.ecReadings.doc().set({
@@ -206,6 +291,9 @@ class EcRepo {
       'point': point,
       'yard': point == 'Yard' ? yard : '',
       'condition': point == 'Yard' ? condition : '',
+      'round': point == 'Yard' ? round : 1,
+      'note': note.trim(),
+      'section': point == 'Yard' ? section : '',
       'ec': ec,
       'limit': limit,
       'by': uid,
@@ -224,12 +312,18 @@ class EcRepo {
     required double limit,
     required String uid,
     required void Function(String) onError,
+    int round = 1,
+    String? note,
+    String? section,
   }) {
     Db.ecReadings.doc(r.id).update({
+      if (note != null) 'note': note.trim(),
+      if (section != null) 'section': point == 'Yard' ? section : '',
       'sampleNo': sampleNo.trim(),
       'point': point,
       'yard': point == 'Yard' ? yard : '',
       'condition': point == 'Yard' ? condition : '',
+      'round': point == 'Yard' ? round : 1,
       'ec': ec,
       'limit': limit,
       'editedBy': uid,

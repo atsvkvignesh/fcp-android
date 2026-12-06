@@ -9,6 +9,7 @@ import '../../ui/theme.dart';
 import 'ec_data.dart';
 import 'ec_module.dart';
 import 'ec_widgets.dart';
+import 'yard_map.dart';
 
 /// Figures, charts and tables for the chosen dates.
 class EcOverview extends StatefulWidget {
@@ -22,7 +23,8 @@ class EcOverview extends StatefulWidget {
 
 class _EcOverviewState extends State<EcOverview> {
   String area = FcpFirebase.demoParam('area') ?? 'hall'; // hall or yards
-  String? yard; // narrows the Yards view to one yard
+  String? yard = FcpFirebase.demoParam('yard'); // narrows the Yards view to one yard
+  String round = 'all'; // all, latest, or a round number
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +103,10 @@ class _EcOverviewState extends State<EcOverview> {
     final asc = rows.reversed.toList();
     final labels = [for (final r in asc) range.oneDay ? r.time : Ist.short(r.date)];
     final details = [
-      for (final r in asc) '${range.oneDay ? '' : '${Ist.short(r.date)} '}${r.time} · #${r.sampleNo}${r.byName.isEmpty ? '' : ' · ${r.byName}'}'
+      for (final r in asc)
+        '${range.oneDay ? '' : '${Ist.short(r.date)} '}${r.time} · #${r.sampleNo}'
+            '${r.point == 'Yard' ? ' · R${r.round}${r.section.isEmpty ? '' : ' ${r.section}'}' : ''}'
+            '${r.byName.isEmpty ? '' : ' · ${r.byName}'}'
     ];
     final series = [
       for (final g in groups) ChartSeries(g.$1, g.$2, [for (final r in asc) g.$3(r) ? r.ec : null]),
@@ -157,21 +162,40 @@ class _EcOverviewState extends State<EcOverview> {
     ];
   }
 
-  /// One yard's own graph: every reading in time order, with the yard limit.
-  Widget _yardChart(String name, List<EcReading> rows, EcStats? st, EcRange range, double limit) {
-    final (labels, details, series) = _series(rows, range, [(name, Fcp.yard, (EcReading r) => true)]);
+  /// One yard: its map (when it has a grid), round comparison, and its own graph coloured by round.
+  Widget _yardPanel(String name, List<EcReading> all, List<EcReading> Function(List<EcReading>) inRound, EcRange range, double limit) {
+    final rows = inRound(all);
+    final st = rows.isEmpty ? null : EcStats.of(rows);
+    final grid = widget.config.grids[name];
+    final rounds = (rows.map((r) => r.round).toSet().toList())..sort();
+    final (labels, details, series) = _series(rows, range, [
+      for (final n in rounds)
+        ('Round $n', Fcp.series[(n - 1) % Fcp.series.length], (EcReading r) => r.round == n),
+    ]);
+    final current = all.isEmpty ? 1 : all.fold<int>(0, (m, r) => r.round > m ? r.round : m);
     return Panel(
       title: name,
       subtitle: st == null
           ? 'No readings for these dates'
           : '${st.n} reading${st.n == 1 ? '' : 's'} · average ${num3(st.avg)} · highest ${num3(st.max)}'
-              '${st.over > 0 ? ' · ${st.over} over limit' : ''}',
+              '${st.over > 0 ? ' · ${st.over} over limit' : ''} · now in round $current',
       trailing: st != null && st.over > 0 ? Tag.bad('${st.over} over') : (st == null ? null : const Tag.good('Within limit')),
-      child: rows.isEmpty
-          ? Padding(padding: EdgeInsets.all(8), child: Text('No readings for this yard in these dates.', style: TextStyle(color: Fcp.muted)))
-          : LineChart(labels: labels, details: details, series: series, height: 200, refs: [
-              RefLine('Yard limit', limit, Fcp.bad.withValues(alpha: 0.6)),
-            ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (all.map((r) => r.round).toSet().length > 1) ...[
+          RoundSummary(rows: all),
+          const SizedBox(height: 14),
+        ],
+        if (grid != null) ...[
+          YardMap(yard: name, size: grid, rows: rows, limit: limit),
+          const SizedBox(height: 18),
+        ],
+        if (rows.isEmpty)
+          Padding(padding: const EdgeInsets.all(8), child: Text('No readings for this yard in these dates.', style: TextStyle(color: Fcp.muted)))
+        else
+          LineChart(labels: labels, details: details, series: series, height: 200, refs: [
+            RefLine('Yard limit', limit, Fcp.bad.withValues(alpha: 0.6)),
+          ]),
+      ]),
     );
   }
 
@@ -199,6 +223,17 @@ class _EcOverviewState extends State<EcOverview> {
     if (yard != null && !choices.contains(yard)) yard = null;
     final shown = yard == null ? names : [yard!];
     final limit = widget.config.limit('Yard');
+    final rounds = (yardRows.map((r) => r.round).toSet().toList())..sort();
+    if (round != 'all' && round != 'latest' && !rounds.contains(int.tryParse(round))) round = 'all';
+    List<EcReading> inRound(List<EcReading> l) {
+      if (round == 'all') return l;
+      if (round == 'latest') {
+        final top = l.fold<int>(0, (m, r) => r.round > m ? r.round : m);
+        return l.where((r) => r.round == top).toList();
+      }
+      final n = int.parse(round);
+      return l.where((r) => r.round == n).toList();
+    }
     return [
       Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         SizedBox(
@@ -218,6 +253,24 @@ class _EcOverviewState extends State<EcOverview> {
             onChanged: (v) => setState(() => yard = (v == null || v.isEmpty) ? null : v),
           ),
         ),
+        SizedBox(
+          width: 190,
+          child: DropdownButtonFormField<String>(
+            key: ValueKey('round-pick-$round-${rounds.length}'),
+            initialValue: round,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.replay_outlined, size: 18),
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ),
+            items: [
+              const DropdownMenuItem(value: 'all', child: Text('All rounds')),
+              const DropdownMenuItem(value: 'latest', child: Text('Latest round')),
+              for (final n in rounds) DropdownMenuItem(value: '$n', child: Text('Round $n')),
+            ],
+            onChanged: (v) => setState(() => round = v ?? 'all'),
+          ),
+        ),
         Text(
           yard == null ? '${names.length} yard${names.length == 1 ? '' : 's'} with readings · ${range.label}' : range.label,
           style: TextStyle(color: Fcp.muted, fontSize: 13),
@@ -227,7 +280,7 @@ class _EcOverviewState extends State<EcOverview> {
       if (shown.isEmpty)
         const Panel(child: EmptyState(icon: Icons.grass_outlined, title: 'No yard readings', body: 'Pick other dates, another yard or another person.')),
       for (final n in shown) ...[
-        _yardChart(n, yardRows.where((r) => nameOf(r) == n).toList(), byYard[n], range, limit),
+        _yardPanel(n, yardRows.where((r) => nameOf(r) == n).toList(), inRound, range, limit),
         const SizedBox(height: 16),
       ],
       Panel(

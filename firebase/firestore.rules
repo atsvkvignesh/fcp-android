@@ -93,7 +93,19 @@ service cloud.firestore {
         && d.time is string && d.time.matches('^[0-9]{2}:[0-9]{2}$')
         && d.sampleNo is string && d.sampleNo.size() > 0 && d.sampleNo.size() <= 20
         && d.yard is string && d.condition is string
-        && d.by is string && d.byName is string;
+        && d.by is string && d.byName is string
+        && (!('round' in d) || (d.round is int && d.round >= 1 && d.round <= 99))
+        && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+        && (!('section' in d) || (d.section is string && d.section.size() <= 6));
+    }
+
+    // each yard's current testing round; anyone who enters readings can move a yard to the next round
+    match /ec_yards/{yard} {
+      allow read: if hasAny('ec');
+      allow write: if canEnter('ec')
+        && request.resource.data.keys().hasOnly(['yard', 'round', 'note', 'by', 'byName', 'at'])
+        && request.resource.data.round is int && request.resource.data.round >= 1 && request.resource.data.round <= 99
+        && request.resource.data.by == request.auth.uid;
     }
 
     // the person who entered it may fix or delete it for 12 hours; managers any time

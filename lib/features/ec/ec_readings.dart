@@ -47,7 +47,7 @@ class _EcReadingsPageState extends State<EcReadingsPage> {
     if (cond.isNotEmpty && r.condition != cond) return false;
     if (overOnly && !r.over) return false;
     final t = search.text.trim().toLowerCase();
-    if (t.isNotEmpty && !'${r.sampleNo} ${r.place} ${r.condition} ${r.byName}'.toLowerCase().contains(t)) return false;
+    if (t.isNotEmpty && !'${r.sampleNo} ${r.place} ${r.condition} ${r.byName} ${r.point == 'Yard' ? 'round ${r.round} r${r.round}' : ''} ${r.note}'.toLowerCase().contains(t)) return false;
     return true;
   }
 
@@ -185,6 +185,9 @@ Future<void> showEcEditDialog(BuildContext context, EcReading r, EcConfig config
   var point = r.point;
   var yard = r.point == 'Yard' ? r.yard : '';
   var cond = r.point == 'Yard' ? r.condition : '';
+  final round = TextEditingController(text: '${r.round}');
+  final note = TextEditingController(text: r.note);
+  final square = TextEditingController(text: r.section);
   await showDialog<void>(
     context: context,
     builder: (c) => StatefulBuilder(builder: (c, setS) {
@@ -224,7 +227,22 @@ Future<void> showEcEditDialog(BuildContext context, EcReading r, EcConfig config
                 items: [for (final x in conds) DropdownMenuItem(value: x, child: Text(x, overflow: TextOverflow.ellipsis))],
                 onChanged: (v) => setS(() => cond = v ?? ''),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: round,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+                decoration: const InputDecoration(labelText: 'Round'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: square,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: 'Square (e.g. C4)'),
+              ),
             ],
+            const SizedBox(height: 12),
+            TextField(controller: note, maxLength: 200, decoration: const InputDecoration(labelText: 'Note', counterText: '')),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: TextField(controller: sample, decoration: const InputDecoration(labelText: 'Sample no.'))),
@@ -257,6 +275,9 @@ Future<void> showEcEditDialog(BuildContext context, EcReading r, EcConfig config
                   ec: ec,
                   limit: point == r.point ? r.limit : config.limit(point),
                   uid: me.uid,
+                  round: (int.tryParse(round.text) ?? 1).clamp(1, 99),
+                  note: note.text,
+                  section: square.text.trim().toUpperCase(),
                   onError: (e) => toast(context, 'Not saved: $e', bad: true));
               Navigator.pop(c);
               toast(context, 'Reading updated.');

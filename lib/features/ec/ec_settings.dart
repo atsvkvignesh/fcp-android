@@ -7,6 +7,7 @@ import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/theme.dart';
 import 'ec_data.dart';
+import 'yard_map.dart';
 
 /// Limits, yards and conditions (managers only).
 class EcSettingsPage extends StatefulWidget {
@@ -20,6 +21,7 @@ class EcSettingsPage extends StatefulWidget {
 class _EcSettingsPageState extends State<EcSettingsPage> {
   late Map<String, TextEditingController> limits;
   late List<String> yards;
+  late Map<String, YardGridSize> grids;
   late List<String> conditions;
   bool dirty = false;
   bool saving = false;
@@ -36,6 +38,7 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
       t.addListener(() => setState(() => dirty = true));
     }
     yards = [...c.yards];
+    grids = {...c.grids};
     conditions = [...c.conditions];
     dirty = false;
   }
@@ -57,7 +60,7 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
     if (conditions.isEmpty) return toast(context, 'Keep at least one condition.', bad: true);
     setState(() => saving = true);
     try {
-      await EcRepo.saveConfig(EcConfig(limits: l, yards: yards, conditions: conditions), Scope.me(context).uid)
+      await EcRepo.saveConfig(EcConfig(limits: l, yards: yards, conditions: conditions, grids: {for (final e in grids.entries) if (yards.contains(e.key)) e.key: e.value}), Scope.me(context).uid)
           .timeout(const Duration(seconds: 15));
       setState(() => dirty = false);
       toast(context, 'Settings saved. New readings use these limits.');
@@ -88,6 +91,75 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
     return v.isEmpty ? null : v;
   }
 
+  /// Rows and columns of a yard's map. Bigger yards get more squares.
+  Future<void> _gridDialog(String yard) async {
+    final cur = grids[yard];
+    final rows = TextEditingController(text: '${cur?.rows ?? 4}');
+    final cols = TextEditingController(text: '${cur?.cols ?? 6}');
+    final r = await showDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, setS) {
+        final rr = (int.tryParse(rows.text) ?? 0).clamp(0, 26), cc = (int.tryParse(cols.text) ?? 0).clamp(0, 30);
+        return AlertDialog(
+          title: Text('Map of $yard'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Split the yard into squares, as it lies on the ground. Rows are letters (A, B, C ...), columns are numbers. '
+                    'Operators tap the square where they took the sample.',
+                    style: TextStyle(color: Fcp.muted)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: rows,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(labelText: 'Rows (1–26)'),
+                      onChanged: (_) => setS(() {}),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: cols,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(labelText: 'Columns (1–30)'),
+                      onChanged: (_) => setS(() {}),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 16),
+                if (rr >= 1 && cc >= 1)
+                  YardGrid(
+                    size: YardGridSize(rr, cc),
+                    maxCell: 40,
+                    cell: (s) => GridCell(fill: Fcp.bg, ink: Fcp.muted, main: s),
+                  ),
+              ]),
+            ),
+          ),
+          actions: [
+            if (cur != null) TextButton(onPressed: () => Navigator.pop(c, 'remove'), child: const Text('No map')),
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+            FilledButton(onPressed: rr >= 1 && cc >= 1 ? () => Navigator.pop(c, 'ok') : null, child: const Text('Use this map')),
+          ],
+        );
+      }),
+    );
+    if (r == null) return;
+    setState(() {
+      if (r == 'remove') {
+        grids.remove(yard);
+      } else {
+        grids[yard] = YardGridSize((int.tryParse(rows.text) ?? 1).clamp(1, 26), (int.tryParse(cols.text) ?? 1).clamp(1, 30));
+      }
+      dirty = true;
+    });
+  }
+
   Widget _list(String title, String help, List<String> items, String noun) {
     return Panel(
       title: title,
@@ -107,7 +179,20 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
             decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: Fcp.line))),
             padding: const EdgeInsets.only(left: 16, right: 4),
             child: Row(children: [
-              Expanded(child: Text(items[i], style: const TextStyle(fontSize: 14))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(items[i], style: const TextStyle(fontSize: 14)),
+                  if (noun == 'yard')
+                    Text(grids[items[i]] == null ? 'No map' : 'Map ${grids[items[i]]!.rows} rows × ${grids[items[i]]!.cols} columns',
+                        style: TextStyle(fontSize: 12, color: Fcp.muted)),
+                ]),
+              ),
+              if (noun == 'yard')
+                IconButton(
+                  tooltip: 'Yard map size',
+                  icon: Icon(Icons.grid_on_outlined, size: 18, color: grids[items[i]] == null ? Fcp.muted : Fcp.primary),
+                  onPressed: () => _gridDialog(items[i]),
+                ),
               IconButton(
                 tooltip: 'Move up',
                 icon: Icon(Icons.arrow_upward, size: 18, color: Fcp.muted),
@@ -124,7 +209,14 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
                 icon: Icon(Icons.edit_outlined, size: 18, color: Fcp.muted),
                 onPressed: () async {
                   final v = await _ask('Rename $noun', initial: items[i]);
-                  if (v != null) setState(() { items[i] = v; dirty = true; });
+                  if (v != null) {
+                    setState(() {
+                      final g = grids.remove(items[i]);
+                      if (g != null) grids[v] = g;
+                      items[i] = v;
+                      dirty = true;
+                    });
+                  }
                 },
               ),
               IconButton(

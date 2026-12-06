@@ -66,6 +66,12 @@ await check('operator cannot use another name', assertFails(setDoc(doc(op, 'ec_r
 await check('reading must have a real point', assertFails(setDoc(doc(op, 'ec_readings/r4'), reading('op', 'Selvi', { point: 'Roof' }))));
 await check('EC value must be a number', assertFails(setDoc(doc(op, 'ec_readings/r5'), reading('op', 'Selvi', { ec: 'high' }))));
 await check('time must be the server time', assertFails(setDoc(doc(op, 'ec_readings/r6'), reading('op', 'Selvi', { at: Timestamp.fromMillis(0) }))));
+await check('reading with round, square and note', assertSucceeds(setDoc(doc(op, 'ec_readings/y1'), reading('op', 'Selvi', { point: 'Yard', yard: 'Balan L Bed', condition: 'Dry', round: 2, section: 'C4', note: 'after 2nd water spray' }))));
+await check('round must be 1 to 99', assertFails(setDoc(doc(op, 'ec_readings/y2'), reading('op', 'Selvi', { point: 'Yard', round: 0 }))));
+await check('note can\'t be huge', assertFails(setDoc(doc(op, 'ec_readings/y3'), reading('op', 'Selvi', { note: 'x'.repeat(300) }))));
+await check('operator moves a yard to round 2', assertSucceeds(setDoc(doc(op, 'ec_yards/Balan L Bed'), { yard: 'Balan L Bed', round: 2, note: 'sprayed water', by: 'op', byName: 'Selvi', at: serverTimestamp() })));
+await check('viewer cannot change a yard round', assertFails(setDoc(doc(db('viewer'), 'ec_yards/Balan L Bed'), { yard: 'Balan L Bed', round: 3, by: 'viewer', byName: 'Appa' })));
+await check('viewer reads yard rounds', assertSucceeds(getDoc(doc(db('viewer'), 'ec_yards/Balan L Bed'))));
 await check('operator fixes own reading', assertSucceeds(updateDoc(doc(op, 'ec_readings/r1'), { ec: 0.66 })));
 await check('operator cannot move it to another day', assertFails(updateDoc(doc(op, 'ec_readings/r1'), { date: '2026-12-01' })));
 await check('operator reads own reading', assertSucceeds(getDoc(doc(op, 'ec_readings/r1'))));

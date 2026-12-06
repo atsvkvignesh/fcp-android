@@ -143,7 +143,8 @@ function importEcHistory() {
 
 // ======================================================================== Firebase → Google Sheet
 
-var EC_HEADER = ['Date', 'Time', 'Sample no', 'Point', 'Yard', 'Condition', 'EC', 'Limit', 'Over limit', 'Entered by', 'Saved at', 'Record id'];
+var EC_HEADER = ['Date', 'Time', 'Sample no', 'Point', 'Yard', 'Condition', 'EC', 'Limit', 'Over limit', 'Entered by', 'Saved at', 'Record id', 'Round', 'Square', 'Note'];
+var EC_ID_COL = 12;   // 'Record id' (columns after it were added later)
 
 function copySheet_() {
   var props = PropertiesService.getScriptProperties();
@@ -187,14 +188,16 @@ function copyToSheet() {
     var rows = changedReadings_('at', since).concat(changedReadings_('editedAt', since));
     if (!rows.length) return;
     var sh = copySheet_().getSheetByName('EC readings');
+    sh.getRange(1, 1, 1, EC_HEADER.length).setValues([EC_HEADER]).setFontWeight('bold').setBackground('#E8F0FD');
     var last = sh.getLastRow();
-    var ids = last > 1 ? sh.getRange(2, EC_HEADER.length, last - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
+    var ids = last > 1 ? sh.getRange(2, EC_ID_COL, last - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
     var where = {};
     ids.forEach(function (id, i) { where[id] = i + 2; });
     var add = [], newest = since;
     rows.forEach(function (o) {
       var line = [o.date, o.time, o.sampleNo, o.point, o.yard, o.condition, o.ec, o.limit, o.ec > o.limit ? 'Yes' : '',
-                  o.byName, o.at ? Utilities.formatDate(o.at, CFG.TZ, 'yyyy-MM-dd HH:mm') : '', o.id];
+                  o.byName, o.at ? Utilities.formatDate(o.at, CFG.TZ, 'yyyy-MM-dd HH:mm') : '', o.id,
+                  o.point === 'Yard' ? (o.round || 1) : '', o.section || '', o.note || ''];
       if (where[o.id]) sh.getRange(where[o.id], 1, 1, line.length).setValues([line]);
       else { add.push(line); where[o.id] = -1; }
       [o.at, o.editedAt].forEach(function (d) { if (d instanceof Date && d > newest) newest = d; });

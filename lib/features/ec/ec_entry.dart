@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/access.dart';
 import '../../core/db.dart';
+import '../../core/firebase_config.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/theme.dart';
 import 'ec_data.dart';
 import 'ec_widgets.dart';
+import 'yard_map.dart';
 
 /// New EC reading, and the person's own readings today.
 class EcEntryPage extends StatefulWidget {
@@ -20,11 +22,15 @@ class EcEntryPage extends StatefulWidget {
 
 class _EcEntryPageState extends State<EcEntryPage> {
   final _sample = TextEditingController();
+  final _note = TextEditingController();
   final _value = TextEditingController();
   final _valueFocus = FocusNode();
   String _point = 'Belt';
   String? _yard;
   String? _condition;
+  int _round = 1;
+  String _section = '';
+  int _yardRound = 1; // the yard's current round, as stored
   EcReading? _editing;
   String _lastSample = '';
 
@@ -32,11 +38,19 @@ class _EcEntryPageState extends State<EcEntryPage> {
   void initState() {
     super.initState();
     _value.addListener(() => setState(() {}));
+    // screenshot builds only: open with a yard picked
+    final y = FcpFirebase.demoParam('pickyard');
+    if (y != null) {
+      _point = 'Yard';
+      _condition = widget.config.conditions.first;
+      _pickYard(y).then((_) => setState(() => _section = 'B7'));
+    }
   }
 
   @override
   void dispose() {
     _sample.dispose();
+    _note.dispose();
     _value.dispose();
     _valueFocus.dispose();
     super.dispose();
@@ -48,6 +62,8 @@ class _EcEntryPageState extends State<EcEntryPage> {
     setState(() {
       _editing = null;
       _value.clear();
+      _note.clear();
+      _section = '';
       final n = int.tryParse(_lastSample);
       _sample.text = n == null ? '' : '${n + 1}';
       if (!keepPlace) {
@@ -57,14 +73,34 @@ class _EcEntryPageState extends State<EcEntryPage> {
     });
   }
 
+  /// Picking a yard brings in the round it is in now.
+  Future<void> _pickYard(String? y) async {
+    setState(() {
+      _yard = y;
+      _section = '';
+    });
+    if (y == null || _editing != null) return;
+    final r = await EcRepo.yardRoundNow(y);
+    if (mounted && _yard == y) {
+      setState(() {
+        _round = r;
+        _yardRound = r;
+      });
+    }
+  }
+
   void _startEdit(EcReading r) {
     setState(() {
       _editing = r;
       _point = r.point;
       _yard = r.point == 'Yard' ? r.yard : null;
       _condition = r.point == 'Yard' ? r.condition : null;
+      _round = r.round;
+      _yardRound = r.round;
+      _section = r.section;
       _sample.text = r.sampleNo;
       _value.text = num3(r.ec);
+      _note.text = r.note;
     });
   }
 
@@ -74,6 +110,11 @@ class _EcEntryPageState extends State<EcEntryPage> {
     if (_point == 'Yard' && (_yard == null || _yard!.isEmpty)) return toast(context, 'Pick the yard.', bad: true);
     if (_point == 'Yard' && (_condition == null || _condition!.isEmpty)) {
       return toast(context, 'Pick the material condition.', bad: true);
+    }
+    if (_point == 'Yard' && (_round < 1 || _round > 99)) return toast(context, 'Round must be 1 to 99.', bad: true);
+    final grid = _yard == null ? null : widget.config.grids[_yard];
+    if (_point == 'Yard' && grid != null && !grid.contains(_section)) {
+      return toast(context, 'Tap the square of the yard the sample came from.', bad: true);
     }
     if (_sample.text.trim().isEmpty) return toast(context, 'Enter the sample number.', bad: true);
     if (ec == null || ec < 0 || ec > 50) return toast(context, 'Enter the EC value, for example 0.65.', bad: true);
@@ -91,6 +132,9 @@ class _EcEntryPageState extends State<EcEntryPage> {
         uid: me.uid,
         name: me.name,
         onError: failed,
+        round: _round,
+        note: _note.text,
+        section: _section,
       );
       toast(context, ec > limit ? 'Saved — over the limit of ${num3(limit)}.' : 'Saved.', bad: ec > limit);
     } else {
@@ -102,8 +146,16 @@ class _EcEntryPageState extends State<EcEntryPage> {
           ec: ec,
           limit: limit,
           uid: me.uid,
-          onError: failed);
+          onError: failed,
+          round: _round,
+          note: _note.text,
+          section: _section);
       toast(context, 'Reading updated.');
+    }
+    // a new round number moves the whole yard to that round for everyone
+    if (_point == 'Yard' && _yard != null && _round != _yardRound && edit == null) {
+      EcRepo.setYardRound(_yard!, _round, note: _note.text, uid: me.uid, name: me.name, onError: failed);
+      _yardRound = _round;
     }
     _lastSample = _sample.text.trim();
     _reset();
@@ -166,9 +218,30 @@ class _EcEntryPageState extends State<EcEntryPage> {
               isExpanded: true,
               hint: const Text('Pick the yard'),
               items: [for (final y in yards) DropdownMenuItem(value: y, child: Text(y, overflow: TextOverflow.ellipsis))],
-              onChanged: (v) => setState(() => _yard = v),
+              onChanged: _pickYard,
             ),
           ),
+          if (_yard != null) ...[
+            const SizedBox(height: 14),
+            LabeledField(
+              label: 'Round',
+              help: _round == _yardRound
+                  ? 'This yard is in round $_yardRound. After spraying or any other process, change it to the next round.'
+                  : 'Saving moves $_yard from round $_yardRound to round $_round for everyone. Say what was done in the note.',
+              child: _RoundPicker(value: _round, onChanged: (v) => setState(() => _round = v)),
+            ),
+            if (c.grids[_yard] != null) ...[
+              const SizedBox(height: 14),
+              LabeledField(
+                label: _section.isEmpty ? 'Where in the yard? Tap the square' : 'Square $_section',
+                child: SectionPicker(
+                  size: c.grids[_yard]!,
+                  value: _section,
+                  onChanged: (s) => setState(() => _section = s),
+                ),
+              ),
+            ],
+          ],
           const SizedBox(height: 14),
           LabeledField(
             label: 'Material condition',
@@ -218,6 +291,19 @@ class _EcEntryPageState extends State<EcEntryPage> {
             ),
           ),
         ]),
+        const SizedBox(height: 14),
+        LabeledField(
+          label: 'Note (optional)',
+          child: TextField(
+            controller: _note,
+            maxLength: 200,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              hintText: _point == 'Yard' ? 'e.g. after 2nd water spray, north end' : 'e.g. new batch started',
+              counterText: '',
+            ),
+          ),
+        ),
         const SizedBox(height: 10),
         Text(
           ec == null
@@ -309,5 +395,66 @@ class _EcEntryPageState extends State<EcEntryPage> {
     if (r.by != me.uid) return false;
     final at = r.at;
     return at == null || DateTime.now().difference(at).inHours < 12;
+  }
+}
+
+/// Round number: minus, the number (typed or tapped), plus.
+class _RoundPicker extends StatefulWidget {
+  const _RoundPicker({required this.value, required this.onChanged});
+  final int value;
+  final void Function(int) onChanged;
+
+  @override
+  State<_RoundPicker> createState() => _RoundPickerState();
+}
+
+class _RoundPickerState extends State<_RoundPicker> {
+  late final TextEditingController _t = TextEditingController(text: '${widget.value}');
+
+  @override
+  void didUpdateWidget(covariant _RoundPicker old) {
+    super.didUpdateWidget(old);
+    if (int.tryParse(_t.text) != widget.value) _t.text = '${widget.value}';
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  void _set(int v) => widget.onChanged(v.clamp(1, 99));
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      OutlinedButton(
+        onPressed: widget.value > 1 ? () => _set(widget.value - 1) : null,
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), padding: EdgeInsets.zero),
+        child: const Icon(Icons.remove, size: 20),
+      ),
+      const SizedBox(width: 8),
+      SizedBox(
+        width: 90,
+        child: TextField(
+          controller: _t,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          decoration: const InputDecoration(prefixText: 'R '),
+          onChanged: (s) {
+            final v = int.tryParse(s);
+            if (v != null && v >= 1) widget.onChanged(v);
+          },
+        ),
+      ),
+      const SizedBox(width: 8),
+      OutlinedButton(
+        onPressed: widget.value < 99 ? () => _set(widget.value + 1) : null,
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), padding: EdgeInsets.zero),
+        child: const Icon(Icons.add, size: 20),
+      ),
+    ]);
   }
 }
