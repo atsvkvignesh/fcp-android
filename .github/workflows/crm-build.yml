@@ -139,3 +139,10 @@ jobs:
         with:
           name: screens
           path: tools/shots
+      - name: Save screenshots to the crm-shots branch
+        if: always()
+        run: |
+          cd tools/shots
+          git init -q && git checkout -q -b crm-shots
+          git add -A && git -c user.name=ci -c user.email=ci@example.com commit -q -m "Screens for ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" crm-shots

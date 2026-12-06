@@ -43,7 +43,7 @@ await check('signed-out people read no users', assertFails(getDoc(doc(db(null), 
 const admin = db('boss');
 await check('admin adds an EC operator', assertSucceeds(setDoc(doc(admin, 'users/op'), user('Selvi', 'user', { ec: 'enter' }))));
 await check('admin adds a viewer', assertSucceeds(setDoc(doc(admin, 'users/viewer'), user('Appa', 'user', { ec: 'view', stock: 'view' }))));
-await check('admin adds an EC manager', assertSucceeds(setDoc(doc(admin, 'users/qc'), user('Head QC', 'user', { ec: 'manage' }))));
+await check('admin adds an EC manager', assertSucceeds(setDoc(doc(admin, 'users/qc'), user('Head QC', 'user', { ec: 'manage' }, true, 'headqc'))));
 await check('admin adds someone with no EC', assertSucceeds(setDoc(doc(admin, 'users/driver'), user('Driver', 'user', { fuel: 'enter' }))));
 await check('admin adds a switched-off user', assertSucceeds(setDoc(doc(admin, 'users/gone'), user('Gone', 'user', { ec: 'manage' }, false))));
 await check('bad access level refused', assertFails(setDoc(doc(admin, 'users/bad'), user('Bad', 'user', { ec: 'owner' }))));
