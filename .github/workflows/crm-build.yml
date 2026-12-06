@@ -16,6 +16,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,6 +57,18 @@ jobs:
 
       - name: Build web
         run: flutter build web --release --dart-define-from-file=config/firebase.json --build-number=${{ github.run_number }}
+
+      - name: Save the web build to the crm-web branch
+        run: |
+          cd build/web
+          git init -q && git checkout -q -b crm-web
+          git add -A && git -c user.name=ci -c user.email=ci@example.com commit -q -m "Web build for ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" crm-web
+          rm -rf .git
+
+      - name: Put the web app online (when the FIREBASE_TOKEN secret is set)
+        if: env.FIREBASE_TOKEN != ''
+        run: npx --yes firebase-tools@15 deploy --only hosting --project fibro-coir --non-interactive
 
       - name: Build Android
         env:

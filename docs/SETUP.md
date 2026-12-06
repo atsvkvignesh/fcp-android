@@ -52,3 +52,23 @@ Keep `fcp-test.jks` somewhere safe and out of the repo.
 
 See `apps-script/bridge/Code.gs`: paste it into a new Apps Script project in the same Google account,
 run `importEcHistory`, then `startCopying`.
+
+## 5. Web app (iPhone and computers) — https://fibro-coir.web.app
+
+Every build saves the web app to the `crm-web` branch. To put the newest one online, in the
+`fcp-crm` folder:
+
+```
+rmdir /s /q build
+git clone -b crm-web --depth 1 https://github.com/atsvkvignesh/fcp-android build\web
+firebase deploy --only hosting
+```
+
+To have every build go online by itself instead, run once:
+
+```
+firebase login:ci
+gh secret set FIREBASE_TOKEN -R atsvkvignesh/fcp-android
+```
+
+(paste the token the first command prints when the second one asks for it).
