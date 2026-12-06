@@ -68,11 +68,11 @@ void main() {
     expect(off.canView(Module.ec), false);
   });
 
-  test('daily message: today\'s from Firebase, else the built-in list', () {
-    final m = DailyMessage.fromDoc({'date': '2026-12-06', 'text': ' Do it well. ', 'author': 'Shree', 'source': 'Shree'}, '2026-12-06');
+  test('message to everyone: only today\'s, only when written', () {
+    final m = DailyMessage.fromDoc({'date': '2026-12-06', 'text': ' Do it well. ', 'author': 'Shree'}, '2026-12-06');
     expect(m!.text, 'Do it well.');
     expect(DailyMessage.fromDoc({'date': '2026-12-05', 'text': 'old'}, '2026-12-06'), isNull);
-    final a = DailyMessage.fallbackFor('2026-12-06'), b = DailyMessage.fallbackFor('2026-12-07');
-    expect(a.text.isNotEmpty && b.text.isNotEmpty && a.text != b.text, true);
+    expect(DailyMessage.fromDoc(null, '2026-12-06'), isNull);
+    expect(DailyMessage.fromDoc({'date': '', 'text': '-'}, '2026-12-06'), isNull);
   });
 }

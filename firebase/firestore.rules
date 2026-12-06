@@ -69,7 +69,7 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // today's message: everyone signed in reads it; admins (and the bridge script) write it
+    // message to everyone for today: everyone signed in reads it; only admins write it
     match /config/daily {
       allow read: if active();
       allow write: if isAdmin()

@@ -100,7 +100,7 @@ await check('no-EC user cannot read settings', assertFails(getDoc(doc(db('driver
 await check('staff read today\'s message', assertSucceeds(getDoc(doc(op, 'config/daily'))));
 await check('signed-out cannot read today\'s message', assertFails(getDoc(doc(db(null), 'config/daily'))));
 await check('staff cannot change today\'s message', assertFails(setDoc(doc(op, 'config/daily'), { date: '2026-12-06', text: 'hi' })));
-await check('admin writes today\'s message', assertSucceeds(setDoc(doc(admin, 'config/daily'), { date: '2026-12-06', text: 'Work well, enjoy it.', author: 'Shree', source: 'Shree', custom: true })));
+await check('admin writes today\'s message', assertSucceeds(setDoc(doc(admin, 'config/daily'), { date: '2026-12-06', text: 'Work well, enjoy it.', author: 'Shree' })));
 await check('nothing else is open', assertFails(setDoc(doc(admin, 'random/x'), { a: 1 })));
 
 await env.cleanup();

@@ -52,7 +52,7 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'users', await signUp('ravi')), { username: 'ravi', name: 'Ravi', role: 'user', active: false, perms: { ec: 'enter' } });
   await setDoc(doc(db, 'config/setup'), { done: true, at: Timestamp.now(), by: uid.boss });
   await setDoc(doc(db, 'config/ec'), { limits, yards, conditions: conds });
-  await setDoc(doc(db, 'config/daily'), { date: today, text: 'Quality is not an act, it is a habit. Do the small things right, every single day.', author: 'Will Durant', source: 'ZenQuotes' });
+  await setDoc(doc(db, 'config/daily'), { date: today, text: 'Good work today, everyone. From tomorrow every EC reading goes into the new app, not the form.', author: 'Shree' });
   let n = 0;
   for (let back = 9; back >= 0; back--) {
     const day = ymd(new Date(istNow.getTime() - back * 86400e3));
