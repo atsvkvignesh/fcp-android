@@ -42,7 +42,7 @@ class EcReadingsTable extends StatelessWidget {
       height: 36,
       child: PopupMenuButton<String>(
       padding: EdgeInsets.zero,
-      icon: const Icon(Icons.more_vert, size: 18, color: Fcp.muted),
+      icon: Icon(Icons.more_vert, size: 18, color: Fcp.muted),
       tooltip: 'More',
       onSelected: (v) {
         if (v == 'edit') onEdit?.call(r);
@@ -62,7 +62,7 @@ class EcReadingsTable extends StatelessWidget {
       return Column(children: [
         for (var i = 0; i < rows.length; i++)
           Container(
-            decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: Fcp.line))),
+            decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: Fcp.line))),
             padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
             child: Row(children: [
               Container(width: 4, height: 38, color: pointColor(rows[i].point)),
@@ -83,7 +83,7 @@ class EcReadingsTable extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Fcp.muted, fontSize: 12.5),
+                    style: TextStyle(color: Fcp.muted, fontSize: 12.5),
                   ),
                 ]),
               ),

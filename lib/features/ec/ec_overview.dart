@@ -40,7 +40,7 @@ class _EcOverviewState extends State<EcOverview> {
               RangeBar(range: range, people: people),
               const SizedBox(height: 16),
               if (snap.hasError)
-                Notice(Auth.message(snap.error!), tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline)
+                Notice.bad(Auth.message(snap.error!))
               else if (!snap.hasData)
                 const Busy(height: 240)
               else ...[
@@ -168,7 +168,7 @@ class _EcOverviewState extends State<EcOverview> {
               '${st.over > 0 ? ' · ${st.over} over limit' : ''}',
       trailing: st != null && st.over > 0 ? Tag.bad('${st.over} over') : (st == null ? null : const Tag.good('Within limit')),
       child: rows.isEmpty
-          ? const Padding(padding: EdgeInsets.all(8), child: Text('No readings for this yard in these dates.', style: TextStyle(color: Fcp.muted)))
+          ? Padding(padding: EdgeInsets.all(8), child: Text('No readings for this yard in these dates.', style: TextStyle(color: Fcp.muted)))
           : LineChart(labels: labels, details: details, series: series, height: 200, refs: [
               RefLine('Yard limit', limit, Fcp.bad.withValues(alpha: 0.6)),
             ]),
@@ -220,7 +220,7 @@ class _EcOverviewState extends State<EcOverview> {
         ),
         Text(
           yard == null ? '${names.length} yard${names.length == 1 ? '' : 's'} with readings · ${range.label}' : range.label,
-          style: const TextStyle(color: Fcp.muted, fontSize: 13),
+          style: TextStyle(color: Fcp.muted, fontSize: 13),
         ),
       ]),
       const SizedBox(height: 16),
@@ -235,7 +235,7 @@ class _EcOverviewState extends State<EcOverview> {
         subtitle: 'Tap a yard to show only its graph',
         padding: EdgeInsets.zero,
         child: names.isEmpty
-            ? const Padding(padding: EdgeInsets.all(16), child: Text('No yard readings for these dates.', style: TextStyle(color: Fcp.muted)))
+            ? Padding(padding: EdgeInsets.all(16), child: Text('No yard readings for these dates.', style: TextStyle(color: Fcp.muted)))
             : SimpleTable(
                 columns: const ['Yard', 'Readings', 'Over', 'Average', 'Highest', 'Last reading'],
                 flex: const [5, 2, 2, 2, 2, 4],
@@ -276,7 +276,7 @@ class _EcOverviewState extends State<EcOverview> {
       title: 'Who logged',
       padding: EdgeInsets.zero,
       child: names.isEmpty
-          ? const Padding(padding: EdgeInsets.all(16), child: Text('Nobody logged readings for these dates.', style: TextStyle(color: Fcp.muted)))
+          ? Padding(padding: EdgeInsets.all(16), child: Text('Nobody logged readings for these dates.', style: TextStyle(color: Fcp.muted)))
           : SimpleTable(
               columns: const ['Person', 'Readings', 'Over', 'Last reading'],
               flex: const [4, 2, 2, 5],
@@ -297,7 +297,7 @@ class _EcOverviewState extends State<EcOverview> {
                       child: Text(
                         '${lastOf[n]!.place} · ${Ist.short(lastOf[n]!.date)} ${lastOf[n]!.time}',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Fcp.muted),
+                        style: TextStyle(color: Fcp.muted),
                       ),
                     ),
                   ],

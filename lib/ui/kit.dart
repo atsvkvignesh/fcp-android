@@ -51,10 +51,10 @@ class PageHeader extends StatelessWidget {
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Fcp.text)),
+        Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Fcp.text)),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
-          Text(subtitle!, style: const TextStyle(fontSize: 14, color: Fcp.muted)),
+          Text(subtitle!, style: TextStyle(fontSize: 14, color: Fcp.muted)),
         ],
       ],
     );
@@ -100,15 +100,15 @@ class Panel extends StatelessWidget {
           if (title != null)
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Fcp.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Fcp.line))),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Fcp.text)),
+                    Text(title!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Fcp.text)),
                     if (subtitle != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text(subtitle!, style: const TextStyle(fontSize: 12.5, color: Fcp.muted)),
+                        child: Text(subtitle!, style: TextStyle(fontSize: 12.5, color: Fcp.muted)),
                       ),
                   ]),
                 ),
@@ -148,7 +148,7 @@ class Kpi extends StatelessWidget {
               child: Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, color: Fcp.muted, fontWeight: FontWeight.w500)),
+                  style: TextStyle(fontSize: 12.5, color: Fcp.muted, fontWeight: FontWeight.w500)),
             ),
           ]),
           const SizedBox(height: 8),
@@ -161,7 +161,7 @@ class Kpi extends StatelessWidget {
             Text(note!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: Fcp.muted)),
+                style: TextStyle(fontSize: 12, color: Fcp.muted)),
           ],
         ]),
       ),
@@ -191,28 +191,31 @@ class AutoGrid extends StatelessWidget {
 }
 
 /// Small coloured label: OK, Over limit, Waiting...
+enum Tone { neutral, good, bad, warn, info }
+
+(Color, Color) toneColors(Tone t) => switch (t) {
+      Tone.good => (Fcp.good, Fcp.goodSoft),
+      Tone.bad => (Fcp.bad, Fcp.badSoft),
+      Tone.warn => (Fcp.warn, Fcp.warnSoft),
+      Tone.info => (Fcp.info, Fcp.infoSoft),
+      Tone.neutral => (Fcp.muted, Fcp.bg),
+    };
+
+/// Small coloured label: OK, Over limit, Waiting...
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key, this.color = Fcp.muted, this.soft = Fcp.bg, this.icon});
-  const Tag.good(this.text, {super.key, this.icon})
-      : color = Fcp.good,
-        soft = Fcp.goodSoft;
-  const Tag.bad(this.text, {super.key, this.icon})
-      : color = Fcp.bad,
-        soft = Fcp.badSoft;
-  const Tag.warn(this.text, {super.key, this.icon})
-      : color = Fcp.warn,
-        soft = Fcp.warnSoft;
-  const Tag.info(this.text, {super.key, this.icon})
-      : color = Fcp.info,
-        soft = Fcp.infoSoft;
+  const Tag(this.text, {super.key, this.tone = Tone.neutral, this.icon});
+  const Tag.good(this.text, {super.key, this.icon}) : tone = Tone.good;
+  const Tag.bad(this.text, {super.key, this.icon}) : tone = Tone.bad;
+  const Tag.warn(this.text, {super.key, this.icon}) : tone = Tone.warn;
+  const Tag.info(this.text, {super.key, this.icon}) : tone = Tone.info;
 
   final String text;
-  final Color color;
-  final Color soft;
+  final Tone tone;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final (color, soft) = toneColors(tone);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(20)),
@@ -242,16 +245,16 @@ class EmptyState extends StatelessWidget {
         Container(
           width: 52,
           height: 52,
-          decoration: const BoxDecoration(color: Fcp.bg, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: Fcp.bg, shape: BoxShape.circle),
           child: Icon(icon, color: Fcp.muted),
         ),
         const SizedBox(height: 12),
         Text(title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Fcp.text)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Fcp.text)),
         if (body != null) ...[
           const SizedBox(height: 6),
-          Text(body!, textAlign: TextAlign.center, style: const TextStyle(color: Fcp.muted, fontSize: 13.5)),
+          Text(body!, textAlign: TextAlign.center, style: TextStyle(color: Fcp.muted, fontSize: 13.5)),
         ],
         if (action != null) ...[const SizedBox(height: 14), action!],
       ]),
@@ -261,25 +264,26 @@ class EmptyState extends StatelessWidget {
 
 /// Coloured strip for a message across the top of a card or page.
 class Notice extends StatelessWidget {
-  const Notice(this.text, {super.key, this.tone = Fcp.info, this.soft = Fcp.infoSoft, this.icon = Icons.info_outline});
+  const Notice(this.text, {super.key, this.tone = Tone.info, this.icon = Icons.info_outline});
+  const Notice.bad(this.text, {super.key, this.icon = Icons.error_outline}) : tone = Tone.bad;
   final String text;
-  final Color tone;
-  final Color soft;
+  final Tone tone;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
+    final (color, soft) = toneColors(tone);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: soft,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: tone.withValues(alpha: 0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 18, color: tone),
+        Icon(icon, size: 18, color: color),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(color: tone, fontSize: 13.5))),
+        Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 13.5))),
       ]),
     );
   }
@@ -328,7 +332,7 @@ class SimpleTable extends StatelessWidget {
               for (var i = 0; i < columns.length; i++)
                 cell(
                   Text(columns[i].toUpperCase(),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11.5, fontWeight: FontWeight.w600, color: Fcp.muted, letterSpacing: 0.4)),
                   i,
                 ),
@@ -339,10 +343,10 @@ class SimpleTable extends StatelessWidget {
               onTap: onTap == null ? null : () => onTap!(r),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: Fcp.line))),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: Fcp.line))),
                 child: Row(children: [
                   for (var i = 0; i < rows[r].length; i++)
-                    cell(DefaultTextStyle.merge(style: const TextStyle(fontSize: 13.5, color: Fcp.text), child: rows[r][i]), i),
+                    cell(DefaultTextStyle.merge(style: TextStyle(fontSize: 13.5, color: Fcp.text), child: rows[r][i]), i),
                 ]),
               ),
             ),
@@ -366,12 +370,12 @@ class LabeledField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Fcp.text)),
+      Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Fcp.text)),
       const SizedBox(height: 6),
       child,
       if (help != null) ...[
         const SizedBox(height: 4),
-        Text(help!, style: const TextStyle(fontSize: 12, color: Fcp.muted)),
+        Text(help!, style: TextStyle(fontSize: 12, color: Fcp.muted)),
       ],
     ]);
   }

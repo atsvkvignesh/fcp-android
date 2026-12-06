@@ -271,7 +271,7 @@ class _EcEntryPageState extends State<EcEntryPage> {
         final waiting = rows.where((r) => r.pending).length;
         Widget body;
         if (snap.hasError) {
-          body = Notice(Auth.message(snap.error!), tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline);
+          body = Notice.bad(Auth.message(snap.error!));
         } else if (!snap.hasData) {
           body = const Busy();
         } else if (rows.isEmpty) {

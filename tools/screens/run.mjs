@@ -52,6 +52,7 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'users', await signUp('ravi')), { username: 'ravi', name: 'Ravi', role: 'user', active: false, perms: { ec: 'enter' } });
   await setDoc(doc(db, 'config/setup'), { done: true, at: Timestamp.now(), by: uid.boss });
   await setDoc(doc(db, 'config/ec'), { limits, yards, conditions: conds });
+  await setDoc(doc(db, 'config/daily'), { date: today, text: 'Quality is not an act, it is a habit. Do the small things right, every single day.', author: 'Will Durant', source: 'ZenQuotes' });
   let n = 0;
   for (let back = 9; back >= 0; back--) {
     const day = ymd(new Date(istNow.getTime() - back * 86400e3));
@@ -107,6 +108,11 @@ const shots = [
   ['13-dashboard-phone', 'demo=appa', 'phone'],
   ['14-ec-overview-phone', 'demo=appa&page=ec&range=week', 'phone'],
   ['15-tablet-readings', 'demo=qc&page=ec&tab=readings&range=week', 'tablet'],
+  ['16-daily-message', 'demo=op&daily=on', 'phone'],
+  ['17-dark-dashboard', 'demo=boss&theme=dark', 'desk'],
+  ['18-dark-ec-yards', 'demo=boss&theme=dark&page=ec&tab=overview&range=week&area=yards', 'desk'],
+  ['19-dark-entry-phone', 'demo=op&theme=dark&page=ec', 'phone'],
+  ['20-dark-login-phone', 'demo=none&theme=dark', 'phone'],
 ];
 const sizes = { desk: { width: 1440, height: 900 }, phone: { width: 412, height: 915 }, tablet: { width: 900, height: 1200 } };
 const problems = [];

@@ -1,6 +1,7 @@
 import 'package:fcp_crm/core/access.dart';
 import 'package:fcp_crm/core/db.dart';
 import 'package:fcp_crm/features/ec/ec_data.dart';
+import 'package:fcp_crm/features/home/daily_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 EcReading r(String point, double ec, {double limit = 0.7, String date = '2026-12-06', String time = '10:00'}) => EcReading(
@@ -65,5 +66,13 @@ void main() {
     expect(both.canEnter(Module.ec) && both.canView(Module.ec) && !both.canManage(Module.ec), true);
     final off = UserProfile(uid: 'y', username: 'b', name: 'B', role: 'admin', active: false, perms: {});
     expect(off.canView(Module.ec), false);
+  });
+
+  test('daily message: today\'s from Firebase, else the built-in list', () {
+    final m = DailyMessage.fromDoc({'date': '2026-12-06', 'text': ' Do it well. ', 'author': 'Shree', 'source': 'Shree'}, '2026-12-06');
+    expect(m!.text, 'Do it well.');
+    expect(DailyMessage.fromDoc({'date': '2026-12-05', 'text': 'old'}, '2026-12-06'), isNull);
+    final a = DailyMessage.fallbackFor('2026-12-06'), b = DailyMessage.fallbackFor('2026-12-07');
+    expect(a.text.isNotEmpty && b.text.isNotEmpty && a.text != b.text, true);
   });
 }

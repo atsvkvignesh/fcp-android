@@ -81,7 +81,7 @@ class _LoginPageState extends State<LoginPage> {
           content: SizedBox(
             width: 400,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('This is the first sign-in. The admin adds everyone else and decides what each person can use.',
+              Text('This is the first sign-in. The admin adds everyone else and decides what each person can use.',
                   style: TextStyle(color: Fcp.muted)),
               const SizedBox(height: 16),
               TextField(controller: name, decoration: const InputDecoration(labelText: 'Your name')),
@@ -91,7 +91,7 @@ class _LoginPageState extends State<LoginPage> {
               TextField(controller: p, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
               if (err != null) ...[
                 const SizedBox(height: 12),
-                Text(err!, style: const TextStyle(color: Fcp.bad)),
+                Text(err!, style: TextStyle(color: Fcp.bad)),
               ],
             ]),
           ),
@@ -114,9 +114,9 @@ class _LoginPageState extends State<LoginPage> {
           const _Logo(dark: false),
           const SizedBox(height: 28),
         ],
-        const Text('Sign in', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Fcp.text)),
+        Text('Sign in', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Fcp.text)),
         const SizedBox(height: 6),
-        const Text('Use the user name and password the admin gave you.', style: TextStyle(color: Fcp.muted)),
+        Text('Use the user name and password the admin gave you.', style: TextStyle(color: Fcp.muted)),
         const SizedBox(height: 24),
         LabeledField(
           label: 'User name',
@@ -151,7 +151,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         if (error != null) ...[
           const SizedBox(height: 14),
-          Notice(error!, tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline),
+          Notice.bad(error!),
         ],
         const SizedBox(height: 20),
         FilledButton(
@@ -175,7 +175,7 @@ class _LoginPageState extends State<LoginPage> {
     );
     if (!wide) {
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Fcp.surface,
         body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: form))),
       );
     }
@@ -186,7 +186,7 @@ class _LoginPageState extends State<LoginPage> {
           child: Container(
             color: Fcp.navy,
             padding: const EdgeInsets.all(48),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _Logo(dark: true),
               Spacer(),
               Text('Operations, in one place.',
@@ -206,7 +206,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         Expanded(
           flex: 6,
-          child: Container(color: Colors.white, alignment: Alignment.center, padding: const EdgeInsets.all(32), child: form),
+          child: Container(color: Fcp.surface, alignment: Alignment.center, padding: const EdgeInsets.all(32), child: form),
         ),
       ]),
     );
@@ -225,7 +225,7 @@ class _Logo extends StatelessWidget {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: Fcp.brand, borderRadius: BorderRadius.circular(10)),
-        child: const Text('FC', style: TextStyle(color: Fcp.navy, fontWeight: FontWeight.w800, fontSize: 16)),
+        child: Text('FC', style: TextStyle(color: Fcp.navy, fontWeight: FontWeight.w800, fontSize: 16)),
       ),
       const SizedBox(width: 12),
       Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

@@ -41,7 +41,7 @@ class UsersPage extends StatelessWidget {
             child: snap.hasError
                 ? Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Notice(Auth.message(snap.error!), tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline),
+                    child: Notice.bad(Auth.message(snap.error!)),
                   )
                 : !snap.hasData
                     ? const Busy()
@@ -60,7 +60,7 @@ class UsersPage extends StatelessWidget {
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(u.name + (u.uid == me.uid ? ' (you)' : ''),
                                         overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    Text('@${u.username}', style: const TextStyle(color: Fcp.muted, fontSize: 12.5)),
+                                    Text('@${u.username}', style: TextStyle(color: Fcp.muted, fontSize: 12.5)),
                                   ]),
                                 ),
                               ]),
@@ -72,7 +72,7 @@ class UsersPage extends StatelessWidget {
                       ),
           ),
           const SizedBox(height: 12),
-          const Text('Tap a person to change their access or switch them off.', style: TextStyle(color: Fcp.muted, fontSize: 12.5)),
+          Text('Tap a person to change their access or switch them off.', style: TextStyle(color: Fcp.muted, fontSize: 12.5)),
         ]);
       },
     );
@@ -85,9 +85,9 @@ class _AccessChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (u.isAdmin) return const Text('Everything', style: TextStyle(color: Fcp.muted));
+    if (u.isAdmin) return Text('Everything', style: TextStyle(color: Fcp.muted));
     final given = [for (final m in Module.values) if (u.level(m) != Level.none) m];
-    if (given.isEmpty) return const Text('No modules yet', style: TextStyle(color: Fcp.faint));
+    if (given.isEmpty) return Text('No modules yet', style: TextStyle(color: Fcp.faint));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Wrap(spacing: 6, runSpacing: 6, children: [
@@ -178,7 +178,7 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
                       controller: username,
                       enabled: existing == null,
                       autocorrect: false,
-                      decoration: InputDecoration(hintText: 'e.g. selvarani', fillColor: existing == null ? Colors.white : Fcp.bg),
+                      decoration: InputDecoration(hintText: 'e.g. selvarani', fillColor: existing == null ? Fcp.surface : Fcp.bg),
                     ),
                   ),
                 ),
@@ -212,7 +212,7 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
                     ? 'Admins can use every module and manage users.'
                     : 'Enter only: adds entries, sees just their own. View only: sees all records and reports. '
                         'Enter & view: both. Manage: also edits, deletes and sets the module up.',
-                style: const TextStyle(fontSize: 12, color: Fcp.muted),
+                style: TextStyle(fontSize: 12, color: Fcp.muted),
               ),
               const SizedBox(height: 8),
               Container(
@@ -220,7 +220,7 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
                 child: Column(children: [
                   for (var i = 0; i < Module.values.length; i++)
                     Container(
-                      decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: Fcp.line))),
+                      decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: Fcp.line))),
                       padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
                       child: Row(children: [
                         Icon(Module.values[i].icon, size: 18, color: Fcp.muted),
@@ -262,7 +262,7 @@ Future<void> showUserDialog(BuildContext context, UserProfile? existing) async {
               ],
               if (err != null) ...[
                 const SizedBox(height: 12),
-                Notice(err!, tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline),
+                Notice.bad(err!),
               ],
             ]),
           ),

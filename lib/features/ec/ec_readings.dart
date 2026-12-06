@@ -78,7 +78,7 @@ class _EcReadingsPageState extends State<EcReadingsPage> {
                 subtitle: '${range.label}${range.person.isEmpty ? '' : ' · ${range.person}'} · newest first',
                 padding: rows.isEmpty || snap.hasError ? const EdgeInsets.all(16) : EdgeInsets.zero,
                 child: snap.hasError
-                    ? Notice(Auth.message(snap.error!), tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline)
+                    ? Notice.bad(Auth.message(snap.error!))
                     : !snap.hasData
                         ? const Busy()
                         : rows.isEmpty
@@ -195,7 +195,7 @@ Future<void> showEcEditDialog(BuildContext context, EcReading r, EcConfig config
         content: SizedBox(
           width: 420,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${Ist.pretty(r.date)} ${r.time} · by ${r.byName}', style: const TextStyle(color: Fcp.muted)),
+            Text('${Ist.pretty(r.date)} ${r.time} · by ${r.byName}', style: TextStyle(color: Fcp.muted)),
             const SizedBox(height: 14),
             SegmentedButton<String>(
               segments: const [

@@ -10,6 +10,9 @@ class Db {
   /// Public flag: set once the first admin exists.
   static DocumentReference<Map<String, dynamic>> get setup => fs.collection('config').doc('setup');
   static DocumentReference<Map<String, dynamic>> get ecConfig => fs.collection('config').doc('ec');
+
+  /// Today's message shown on first opening (written by the FCP Bridge script or an admin).
+  static DocumentReference<Map<String, dynamic>> get daily => fs.collection('config').doc('daily');
 }
 
 /// Dates and times in India time, whatever the phone or browser is set to.

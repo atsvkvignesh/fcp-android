@@ -7,6 +7,7 @@ import '../../ui/kit.dart';
 import '../../ui/theme.dart';
 import '../ec/ec_data.dart';
 import '../ec/ec_widgets.dart';
+import 'daily_message.dart';
 
 /// Home: today at a glance, and every module with its status.
 class DashboardPage extends StatelessWidget {
@@ -72,7 +73,7 @@ class DashboardPage extends StatelessWidget {
                 trailing: TextButton(onPressed: () => onOpen(Module.ec.key), child: const Text('Open EC')),
                 padding: rows.isEmpty ? const EdgeInsets.all(16) : EdgeInsets.zero,
                 child: snap.hasError
-                    ? Notice(Auth.message(snap.error!), tone: Fcp.bad, soft: Fcp.badSoft, icon: Icons.error_outline)
+                    ? Notice.bad(Auth.message(snap.error!))
                     : !snap.hasData
                         ? const Busy()
                         : rows.isEmpty
@@ -83,6 +84,10 @@ class DashboardPage extends StatelessWidget {
             ]);
           },
         ),
+      if (me.isAdmin) ...[
+        const DailyMessagePanel(),
+        const SizedBox(height: 20),
+      ],
       Panel(
         title: 'Modules',
         subtitle: 'Built one at a time: EC first, then husk purchase, fuel and stock',
@@ -109,8 +114,8 @@ class _ModuleCard extends StatelessWidget {
             ? const Tag.info('Next')
             : const Tag('Planned');
     return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Fcp.radius), side: const BorderSide(color: Fcp.line)),
+      color: Fcp.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Fcp.radius), side: BorderSide(color: Fcp.line)),
       child: InkWell(
         borderRadius: BorderRadius.circular(Fcp.radius),
         onTap: onOpen,
@@ -131,9 +136,9 @@ class _ModuleCard extends StatelessWidget {
                   status,
                 ]),
                 const SizedBox(height: 4),
-                Text(module.plan, style: const TextStyle(color: Fcp.muted, fontSize: 12.5)),
+                Text(module.plan, style: TextStyle(color: Fcp.muted, fontSize: 12.5)),
                 const SizedBox(height: 6),
-                Text('Your access: ${level.label}', style: const TextStyle(color: Fcp.faint, fontSize: 12)),
+                Text('Your access: ${level.label}', style: TextStyle(color: Fcp.faint, fontSize: 12)),
               ]),
             ),
           ]),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/firebase_config.dart';
+import 'core/prefs.dart';
 import 'core/session.dart';
 import 'features/login/login_page.dart';
 import 'ui/kit.dart';
@@ -16,28 +18,47 @@ class FcpApp extends StatefulWidget {
   State<FcpApp> createState() => _FcpAppState();
 }
 
-class _FcpAppState extends State<FcpApp> {
+/// Light or dark: 'system' (follow the phone), 'light' or 'dark'. Remembered on this device.
+final themeChoice = ValueNotifier<String>(FcpFirebase.demoParam('theme') ?? Prefs.theme);
+
+class _FcpAppState extends State<FcpApp> with WidgetsBindingObserver {
   Session? session;
 
   @override
   void initState() {
     super.initState();
     if (widget.problem == null) session = Session();
+    WidgetsBinding.instance.addObserver(this);
+    themeChoice.addListener(_changed);
   }
+
+  void _changed() => setState(() {});
+
+  @override
+  void didChangePlatformBrightness() => setState(() {});
 
   @override
   void dispose() {
+    themeChoice.removeListener(_changed);
+    WidgetsBinding.instance.removeObserver(this);
     session?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final systemDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    final choice = themeChoice.value;
+    Fcp.dark = choice == 'dark' || (choice == 'system' && systemDark);
     return MaterialApp(
       title: 'Fibro Coir',
       debugShowCheckedModeBanner: false,
       theme: fcpTheme(),
-      home: session == null ? _NotReady(widget.problem ?? '') : Scope(session: session!, child: const _Gate()),
+      // a new key redraws every screen in the new colours
+      home: KeyedSubtree(
+        key: ValueKey('look-${Fcp.dark}'),
+        child: session == null ? _NotReady(widget.problem ?? '') : Scope(session: session!, child: const _Gate()),
+      ),
     );
   }
 }

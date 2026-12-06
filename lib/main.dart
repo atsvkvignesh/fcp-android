@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/firebase_config.dart';
+import 'core/prefs.dart';
 import 'core/session.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Prefs.load();
   String? problem;
   if (!FcpFirebase.configured) {
     problem = 'not-configured';

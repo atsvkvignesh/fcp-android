@@ -69,6 +69,15 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // today's message: everyone signed in reads it; admins (and the bridge script) write it
+    match /config/daily {
+      allow read: if active();
+      allow write: if isAdmin()
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 600
+        && request.resource.data.date is string;
+    }
+
     match /config/ec {
       allow read: if hasAny('ec');
       allow write: if canManage('ec');

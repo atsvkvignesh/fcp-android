@@ -55,7 +55,7 @@ class ComingSoonPage extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 10, left: 8, right: 8),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 2),
                   child: Icon(Icons.check_circle_outline, size: 18, color: Fcp.primary),
                 ),

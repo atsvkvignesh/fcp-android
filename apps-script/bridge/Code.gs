@@ -6,12 +6,15 @@
  *                      again: each sheet row always lands on the same record, so nothing doubles.
  *   copyToSheet()      copies new and edited EC readings from Firebase into a Google Sheet, so
  *                      the data can still be opened as a sheet. startCopying() runs it every 10 min.
+ *   dailyMessage()     fetches a new quote about work, quality and consistency from the internet
+ *                      (zenquotes.io) for the app's morning message. startDaily() runs it every day.
  *
  * Set-up (once, signed in as the Fibro Coir Google account that owns the Firebase project):
  *   1. script.new → name it "FCP Bridge" → paste this file as Code.gs.
  *   2. Project Settings → tick "Show appsscript.json" → paste apps-script/bridge/appsscript.json.
  *   3. Run importEcHistory (allow access). Run it again if it stops at the time limit; it carries on.
  *   4. Run startCopying. The log shows the link to the copy sheet.
+ *   5. Run startDaily (once). A new message is ready every morning before 6.
  */
 
 var CFG = {
@@ -213,4 +216,61 @@ function startCopying() {
   ScriptApp.newTrigger('copyToSheet').timeBased().everyMinutes(10).create();
   copyToSheet();
   Logger.log('Copying every 10 minutes into: ' + copySheet_().getUrl());
+}
+
+// ======================================================================== morning message
+
+var DAILY_TOPIC = /\b(work|working|job|quality|habit|habits|consisten\w*|effort|excellen\w*|enjoy\w*|fun|joy|craft|practice|discipline|persever\w*|persist\w*|detail|improv\w*|daily|every day|team|focus|patience|commit\w*|careful|done|doing|build|skill)\b/i;
+
+function fetchQuotes_(url) {
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'FCP-Bridge' } });
+  if (r.getResponseCode() !== 200) return [];
+  try {
+    return (JSON.parse(r.getContentText()) || []).filter(function (x) { return x && x.q && x.a; });
+  } catch (e) {
+    return [];
+  }
+}
+
+function dailyMessage() {
+  var today = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd');
+  // an admin's own message for today stays
+  try {
+    var cur = fsCall_('get', '/config/daily');
+    var f = cur.fields || {};
+    if (pv_(f.custom) === true && pv_(f.date) === today) { Logger.log('Today already has your own message.'); return; }
+  } catch (e) { /* no message yet */ }
+
+  var props = PropertiesService.getScriptProperties();
+  var used = JSON.parse(props.getProperty('daily_used') || '[]');
+  var pick = null;
+  for (var round = 0; round < 3 && !pick; round++) {
+    var list = fetchQuotes_('https://zenquotes.io/api/quotes');
+    for (var i = 0; i < list.length && !pick; i++) {
+      var q = String(list[i].q).trim(), a = String(list[i].a).trim();
+      if (q.length > 220 || a === 'zenquotes.io' || used.indexOf(q) >= 0) continue;
+      if (DAILY_TOPIC.test(q)) pick = { q: q, a: a };
+    }
+    if (!pick) Utilities.sleep(8000);   // the free service allows a few calls a minute
+  }
+  if (!pick) {
+    var t = fetchQuotes_('https://zenquotes.io/api/today');
+    if (t.length) pick = { q: String(t[0].q).trim(), a: String(t[0].a).trim() };
+  }
+  if (!pick) { Logger.log('No quote today; the app shows one from its own list.'); return; }
+
+  used.push(pick.q);
+  props.setProperty('daily_used', JSON.stringify(used.slice(-120)));
+  fsWriteAll_([{ path: 'config/daily', data: {
+    date: today, text: pick.q, author: pick.a, source: 'ZenQuotes', custom: false, at: new Date(),
+  } }]);
+  Logger.log('Today: "' + pick.q + '" — ' + pick.a);
+}
+
+function startDaily() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'dailyMessage') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('dailyMessage').timeBased().everyDays(1).atHour(5).inTimezone(CFG.TZ).create();
+  dailyMessage();
 }

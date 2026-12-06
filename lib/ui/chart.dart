@@ -129,7 +129,7 @@ class _Key extends StatelessWidget {
               ]))
           : Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
       const SizedBox(width: 6),
-      Text(label, style: const TextStyle(fontSize: 12, color: Fcp.muted)),
+      Text(label, style: TextStyle(fontSize: 12, color: Fcp.muted)),
     ]);
   }
 }
@@ -241,7 +241,7 @@ class _ChartPainter extends CustomPainter {
                 Offset(x(i), y(v)),
                 4.5,
                 Paint()
-                  ..color = Colors.white
+                  ..color = Fcp.surface
                   ..style = PaintingStyle.stroke
                   ..strokeWidth = 1.5);
           }
@@ -268,7 +268,7 @@ class _ChartPainter extends CustomPainter {
 
   void _text(Canvas c, String s, Offset at, {_Align align = _Align.left, bool top = false}) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: const TextStyle(fontSize: 10.5, color: Fcp.muted)),
+      text: TextSpan(text: s, style: TextStyle(fontSize: 10.5, color: Fcp.muted)),
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout(maxWidth: 90);

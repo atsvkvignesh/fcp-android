@@ -106,7 +106,7 @@ class _EcModulePageState extends State<EcModulePage> {
           initialIndex: start.clamp(0, tabs.length - 1),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
-              color: Colors.white,
+              color: Fcp.surface,
               padding: EdgeInsets.fromLTRB(pagePad(context).left, isPhone(context) ? 12 : 20, pagePad(context).right, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (!isPhone(context))

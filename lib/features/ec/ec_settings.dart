@@ -104,13 +104,13 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
       child: Column(children: [
         for (var i = 0; i < items.length; i++)
           Container(
-            decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: Fcp.line))),
+            decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: Fcp.line))),
             padding: const EdgeInsets.only(left: 16, right: 4),
             child: Row(children: [
               Expanded(child: Text(items[i], style: const TextStyle(fontSize: 14))),
               IconButton(
                 tooltip: 'Move up',
-                icon: const Icon(Icons.arrow_upward, size: 18, color: Fcp.muted),
+                icon: Icon(Icons.arrow_upward, size: 18, color: Fcp.muted),
                 onPressed: i == 0
                     ? null
                     : () => setState(() {
@@ -121,7 +121,7 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
               ),
               IconButton(
                 tooltip: 'Rename',
-                icon: const Icon(Icons.edit_outlined, size: 18, color: Fcp.muted),
+                icon: Icon(Icons.edit_outlined, size: 18, color: Fcp.muted),
                 onPressed: () async {
                   final v = await _ask('Rename $noun', initial: items[i]);
                   if (v != null) setState(() { items[i] = v; dirty = true; });
@@ -129,7 +129,7 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
               ),
               IconButton(
                 tooltip: 'Remove',
-                icon: const Icon(Icons.close, size: 18, color: Fcp.muted),
+                icon: Icon(Icons.close, size: 18, color: Fcp.muted),
                 onPressed: () => setState(() { items.removeAt(i); dirty = true; }),
               ),
             ]),
@@ -167,7 +167,7 @@ class _EcSettingsPageState extends State<EcSettingsPage> {
       _list('Material conditions', 'Shown for yard readings', conditions, 'condition'),
       const SizedBox(height: 16),
       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        if (dirty) const Padding(padding: EdgeInsets.only(right: 12), child: Text('Unsaved changes', style: TextStyle(color: Fcp.warn))),
+        if (dirty) Padding(padding: EdgeInsets.only(right: 12), child: Text('Unsaved changes', style: TextStyle(color: Fcp.warn))),
         OutlinedButton(onPressed: dirty ? () => setState(() => _load(widget.config)) : null, child: const Text('Undo')),
         const SizedBox(width: 8),
         FilledButton(onPressed: saving || !dirty ? null : _save, child: Text(saving ? 'Saving…' : 'Save settings')),

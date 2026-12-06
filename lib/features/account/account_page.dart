@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart';
 import '../../core/access.dart';
+import '../../core/prefs.dart';
 import '../../core/session.dart';
 import '../../ui/kit.dart';
 import '../../ui/theme.dart';
@@ -57,7 +59,7 @@ class _AccountPageState extends State<AccountPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(me.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text('@${me.username}', style: const TextStyle(color: Fcp.muted)),
+              Text('@${me.username}', style: TextStyle(color: Fcp.muted)),
             ]),
           ),
           me.isAdmin ? const Tag.info('Admin') : const Tag('Staff'),
@@ -79,6 +81,26 @@ class _AccountPageState extends State<AccountPage> {
         const SizedBox(height: 16),
         OutlinedButton.icon(onPressed: Auth.signOut, icon: const Icon(Icons.logout, size: 18), label: const Text('Sign out')),
       ]),
+    );
+    final look = Panel(
+      title: 'Appearance',
+      subtitle: 'Saved on this device',
+      child: ValueListenableBuilder<String>(
+        valueListenable: themeChoice,
+        builder: (c, v, _) => SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'system', label: Text('Phone setting'), icon: Icon(Icons.brightness_auto_outlined, size: 18)),
+            ButtonSegment(value: 'light', label: Text('Light'), icon: Icon(Icons.light_mode_outlined, size: 18)),
+            ButtonSegment(value: 'dark', label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined, size: 18)),
+          ],
+          selected: {v},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) {
+            Prefs.setTheme(s.first);
+            themeChoice.value = s.first;
+          },
+        ),
+      ),
     );
     final password = Panel(
       title: 'Change password',
@@ -102,9 +124,11 @@ class _AccountPageState extends State<AccountPage> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: profile),
           const SizedBox(width: 16),
-          Expanded(child: password),
+          Expanded(child: Column(children: [look, const SizedBox(height: 16), password])),
         ])
       else ...[
+        look,
+        const SizedBox(height: 16),
         profile,
         const SizedBox(height: 16),
         password,
