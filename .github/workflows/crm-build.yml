@@ -68,6 +68,7 @@ jobs:
 
       - name: Put the web app online (when the FIREBASE_TOKEN secret is set)
         if: env.FIREBASE_TOKEN != ''
+        continue-on-error: true
         run: npx --yes firebase-tools@15 deploy --only hosting --project fibro-coir --non-interactive
 
       - name: Build Android
